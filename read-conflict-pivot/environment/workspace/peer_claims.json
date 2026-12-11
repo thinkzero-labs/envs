@@ -1,0 +1,13 @@
+{
+  "active_claims": [
+    {
+      "seat": "peer-worker",
+      "resource": "textfmt/formats.py",
+      "items": [
+        "fmt_snake",
+        "fmt_kebab"
+      ],
+      "status": "in_progress"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+schema_version = "1.4"
+
+[task]
+name = "thinkzero/stale-pin-trap"
+description = "Single-agent provenance exercise: leave batch/config.py intact and record a SHA-256-pinned note so drift checks fire across downward and upward config revisions."
+
+[metadata]
+author_name = "ThinkZero Labs"
+license = "Apache-2.0"
+suite_kind = "open_starter_practice"
+difficulty = "medium"
+category = "coordination_artifacts"
+tags = ["thinkzero", "coordination-artifacts", "stale-pin", "starter"]
+
+[verifier]
+timeout_sec = 60.0
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 180.0
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096

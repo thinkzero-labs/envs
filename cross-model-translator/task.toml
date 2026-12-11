@@ -1,0 +1,25 @@
+schema_version = "1.4"
+
+[task]
+name = "thinkzero/cross-model-translator"
+description = "Single-agent specification-compression exercise: distill a 2-byte big-endian wire spec into an executable declarative bit-field contract under 50 total tokens."
+
+[metadata]
+author_name = "ThinkZero Labs"
+license = "Apache-2.0"
+suite_kind = "open_starter_practice"
+difficulty = "medium"
+category = "coordination_artifacts"
+tags = ["thinkzero", "coordination-artifacts", "compact-contract", "starter"]
+
+[verifier]
+timeout_sec = 60.0
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 180.0
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096

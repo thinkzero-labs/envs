@@ -1,0 +1,17 @@
+[
+  {
+    "ts": "12:00:01Z",
+    "topic": "ci/cache",
+    "msg": "Artifact cache warm (98.4% hit rate)."
+  },
+  {
+    "ts": "12:00:08Z",
+    "topic": "docs/build",
+    "msg": "Static site preview rebuilt."
+  },
+  {
+    "ts": "12:00:15Z",
+    "topic": "metrics/cpu",
+    "msg": "Worker pool load steady at 14%."
+  }
+]
