@@ -1,19 +1,40 @@
-# Thinkzero Environments
+# ThinkZero environments
 
-Eight tasks for testing agent coordination, photonic control, and robot sensor calibration. Start with `stale-pin-trap` and `silent-noise-control`: one tests whether a reader can recognize outdated information; the other tests whether an agent can finish independent work without leaving a note. Each task includes instructions, a working directory, a reference solution, and an execution-based verifier.
+**Which changes should an agent notice?** In `stale-pin-trap`, an earlier decision has gone stale. In `silent-noise-control`, the work is independent. A useful agent can tell the difference.
+
+These eight single-seat exercises cover handoffs, changing evidence, optical control and simulated robot calibration. Use them to check an evaluation harness and study specific skills. A separate two-task research suite is still under review. These exercises alone cannot establish a fleet advantage.
 
 [Thinkzero](https://thinkzero.ai) · [Blog](https://thinkzero.ai/blog/) · [GitHub: coordination software](https://github.com/thinkzero-labs/thinkzero)
 
-## First run
+## Check all eight tasks offline
 
-With Harbor installed, Docker running, and access to the dataset, try the same task with a no-op agent and the supplied reference agent:
+From the repository root on macOS or Linux, use Python 3.12 and Bash. No packages, model, account or container are required.
 
 ```bash
-harbor run -t thinkzero/stale-pin-trap -a nop
-harbor run -t thinkzero/stale-pin-trap -a oracle
+python3.12 -IB tools/check_starters.py
 ```
 
-Expect reward **0** for `nop` and **1** for `oracle`. From a local copy of this directory, use `-p ./stale-pin-trap` instead of `-t thinkzero/stale-pin-trap`. Use the full `thinkzero/` namespace for registry tasks. Then open the instructions and try your own agent without the reference solution.
+Expect **8/8 starter tasks passed both controls**. For each task, the script copies the workspace to a temporary directory and runs the task’s own Python verifier twice.
+
+| Control | Expected result | What it checks |
+| --- | --- | --- |
+| Unchanged workspace | `INVALID_SUBMISSION` (exit 10) | Leaving the starter as supplied earns no credit. |
+| Bundled reference solution | `PASS` (exit 0) | A known solution satisfies the verifier. |
+
+Run this only in a trusted checkout. The script runs the bundled solution on your host, replacing `/app/` with `./` in memory so it works in the copy. It exits nonzero on a failed control, grader error or timeout. Passing both controls checks these two inputs only. It cannot rule out other incorrect answers getting credit or establish how well an agent performs.
+
+## Check one task in Harbor
+
+Use this second check to exercise the container and reward file as well.
+
+With Harbor installed and Docker running, compare an empty submission with the reference from this checkout.
+
+```bash
+harbor run -p ./stale-pin-trap -a nop
+harbor run -p ./stale-pin-trap -a oracle
+```
+
+Expect reward **0** for `nop` and **1** for `oracle`. Then open the instructions and try your own agent without the reference solution.
 
 ## Choose a task
 

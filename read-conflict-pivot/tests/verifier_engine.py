@@ -4,8 +4,8 @@ Design & security invariants:
 1. Allowlisted declared-output reads only (never rglob('*'), strict per-file byte cap <= 64 KiB
    enforced before reading/decoding). Both Harbor (synchronous `grade_declared_files`) and Prime
    (async `grade_declared_files_async`) pass the exact same allowlisted byte map
-   (`TASK_DECLARED_OUTPUTS[slug]`) into the same scoring logic; Harbor additionally checks
-   non-symlink regular files on disk while Prime reads via `verifiers.v1` `Runtime.read(path, max_bytes=65536)`.
+   (`TASK_DECLARED_OUTPUTS[slug]`) into the same scoring logic. Both use the shared no-follow
+   reader to reject symlinked paths and non-regular files before grading.
 2. Zero untrusted Python execution in either Harbor or Prime: the three Python-edit tasks
    (read-conflict-pivot, amnesia-handover, silent-noise-control) use a documented, positively-
    allowlisted ThinkZero Pure-Python Subset (TZ-PySubset v1) validated by AST grammar and evaluated
@@ -28,9 +28,9 @@ Design & security invariants:
      note pin against actual Shift-1 file, and checks 4 revisions (64, 128, 256, 384) with strict bools.
    - cross-model-translator: interprets declarative bit-field spec under strict <50-token total budget
      exhaustively across all 65,536 two-byte headers, ignored suffixes, and short frames (len 0, 1).
-   - photonics-wdm-thermal-lock: pure JSON, cooling steps [-12 K, -18 K, -22 K], exact fixed-mode
+   - photonics-wdm-thermal-lock: pure JSON, nominal and held-back cooling/response cases, exact fixed-mode
      equilibrium, strict JSON (no Infinity/NaN/duplicate keys), bounded gains <= 1000.
-   - ros2-rt-sensor-skew-control: pure JSON, checks parameter identification accuracy and
+   - ros2-rt-sensor-skew-control: checks a fixed-log JSON estimate, a bounded AST calibrator on new logs, and
      downstream 3-corridor swept-disc navigation with corridor walls.
 """
 
@@ -41,12 +41,15 @@ import ast
 import asyncio
 import base64
 import cmath
+import errno
 import hashlib
 import io
 import json
 import math
+import os
 import pathlib
 import random
+import stat
 import subprocess
 import sys
 import tokenize
@@ -73,7 +76,7 @@ TASK_DECLARED_OUTPUTS: dict[str, list[str]] = {
     "stale-pin-trap": ["batch/config.py", "trace/notes.json"],
     "cross-model-translator": ["trace/notes.json"],
     "photonics-wdm-thermal-lock": ["submission/design.json"],
-    "ros2-rt-sensor-skew-control": ["submission/calibration.json"],
+    "ros2-rt-sensor-skew-control": ["submission/calibration.json", "submission/calibrator.py"],
 }
 
 PHOTONICS_CONTRACT = {
@@ -1600,37 +1603,63 @@ def _strict_json_loads(raw_bytes: bytes) -> Any:
     return json.loads(raw_bytes.decode("utf-8"), parse_constant=_reject_const, object_pairs_hook=_no_dups)
 
 
-def _read_declared_files_from_dir(slug: str, app_dir: pathlib.Path) -> tuple[dict[str, bytes], str | None]:
-    """Read ONLY allowlisted regular files (reject symlinks at any component, traversal, or >64 KiB)."""
-    root = app_dir.resolve()
-    out: dict[str, bytes] = {}
-    for rel in TASK_DECLARED_OUTPUTS[slug]:
-        if not _is_canonical_relpath(rel):
-            return {}, f"invalid_declared_path:{rel}"
-        cur = root
-        missing = False
-        for part in pathlib.PurePosixPath(rel).parts:
-            cur = cur / part
-            if cur.is_symlink():
-                return {}, f"symlink_rejected:{rel}"
-            if not cur.exists():
-                missing = True
-                break
-        if missing:
-            continue
-        if not cur.is_file():
-            return {}, f"non_regular_file:{rel}"
-        if not cur.resolve().is_relative_to(root):
-            return {}, f"path_escape:{rel}"
-        try:
-            with open(cur, "rb") as fh:
-                data = fh.read(MAX_DECLARED_FILE_BYTES + 1)
-        except (FileNotFoundError, IsADirectoryError, NotADirectoryError, PermissionError):
-            return {}, f"file_unreadable:{rel}"
-        if len(data) > MAX_DECLARED_FILE_BYTES:
-            return {}, f"file_too_large:{rel}"
-        out[rel] = data
+def _read_allowlisted_regular_files(root, declared, byte_cap):
+    """Open only declared files using pinned directory descriptors and no-follow opens."""
+    dir_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    out = {}
+    root_fd = os.open("/", dir_flags)
+    try:
+        root_path = pathlib.Path(root)
+        if not root_path.is_absolute() or ".." in root_path.parts:
+            return {}, "unsafe_workspace_path"
+        for component in root_path.parts[1:]:
+            new_fd = os.open(component, dir_flags, dir_fd=root_fd)
+            os.close(root_fd)
+            root_fd = new_fd
+        for rel in declared:
+            if not _is_canonical_relpath(rel):
+                return {}, f"invalid_declared_path:{rel}"
+            parts = pathlib.PurePosixPath(rel).parts
+            parent_fd = os.dup(root_fd)
+            try:
+                for component in parts[:-1]:
+                    new_fd = os.open(component, dir_flags, dir_fd=parent_fd)
+                    os.close(parent_fd)
+                    parent_fd = new_fd
+                fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent_fd)
+                try:
+                    if not stat.S_ISREG(os.fstat(fd).st_mode):
+                        return {}, f"non_regular_file:{rel}"
+                    with os.fdopen(fd, "rb", closefd=False) as handle:
+                        data = handle.read(byte_cap + 1)
+                finally:
+                    os.close(fd)
+                if len(data) > byte_cap:
+                    return {}, f"file_too_large:{rel}"
+                out[rel] = data
+            except FileNotFoundError:
+                continue
+            except (NotADirectoryError, PermissionError, IsADirectoryError):
+                return {}, f"file_unreadable:{rel}"
+            except OSError as exc:
+                if exc.errno == errno.ELOOP:
+                    return {}, f"symlink_rejected:{rel}"
+                raise
+            finally:
+                os.close(parent_fd)
+    except (FileNotFoundError, NotADirectoryError, PermissionError, IsADirectoryError):
+        return {}, "file_unreadable:workspace"
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            return {}, "symlink_rejected:workspace"
+        raise
+    finally:
+        os.close(root_fd)
     return out, None
+
+
+def _read_declared_files_from_dir(slug: str, app_dir: pathlib.Path) -> tuple[dict[str, bytes], str | None]:
+    return _read_allowlisted_regular_files(app_dir, TASK_DECLARED_OUTPUTS[slug], MAX_DECLARED_FILE_BYTES)
 
 
 def _is_valid_sha256_hex(val: Any) -> bool:
@@ -2360,8 +2389,6 @@ def _verify_photonics(files: dict[str, bytes]) -> tuple[bool, dict]:
     lam_t = float(c["target_wavelength_nm"])
     spacing = float(c["channel_spacing_nm"])
     dt_ms = float(c["dt_ms"])
-    tau_ms = 2.5
-    step_idx = int(c["step_time_ms"] / dt_ms)
     n_steps = int(c["n_steps"])
     loss_a = 0.994
     L_nm = 2.0 * math.pi * radius_um * 1e3
@@ -2395,7 +2422,10 @@ def _verify_photonics(files: dict[str, bytes]) -> tuple[bool, dict]:
 
     step_reports = []
     all_steps_ok = True
-    for amb_step in c["ambient_cooling_steps_k"]:
+    base_cases = [(step, 2.5, c["step_time_ms"]) for step in c["ambient_cooling_steps_k"]]
+    held_back_cases = [(-10.5, 2.85, 6.0), (-17.25, 2.2, 4.5), (-21.5, 2.7, 7.0)]
+    for amb_step, tau_ms, step_time_ms in base_cases + held_back_cases:
+        step_idx = int(step_time_ms / dt_ms)
         heater_k = t_eq_heater
         integ = 0.0
         prev_err = 0.0
@@ -2451,6 +2481,8 @@ def _verify_photonics(files: dict[str, bytes]) -> tuple[bool, dict]:
         step_reports.append(
             {
                 "ambient_cooling_step_k": amb_step,
+                "heater_tau_ms": tau_ms,
+                "step_time_ms": step_time_ms,
                 "il_db": il_db,
                 "through_suppression_db": supp_db,
                 "xtalk_lo_db": xtalk_lo_db,
@@ -2462,6 +2494,38 @@ def _verify_photonics(files: dict[str, bytes]) -> tuple[bool, dict]:
         )
 
     return all_steps_ok, {"unitary_err": unitary_err, "steps": step_reports}
+
+
+def _verify_ros2_calibrator(source: bytes) -> tuple[bool, dict]:
+    evaluator, env, symbols, error = load_pure_python_module(source)
+    fn = env.get("calibrate")
+    if evaluator is None or symbols != ["calibrate"] or not isinstance(fn, _UserFunction):
+        return False, {"error": error or "expected_one_calibrate_function"}
+
+    results = []
+    for seed, lag, bias in [(84391, 2, 214), (73251, 11, -487), (95027, 7, 619), (54029, 14, -96)]:
+        rng = random.Random(seed)
+        frame_count = 40
+        reference = [rng.randrange(-120, 121)]
+        for frame in range(1, frame_count):
+            turn = round(430 * math.sin(frame / 3.1) + 220 * math.sin(frame / 2.3))
+            reference.append(turn + rng.randint(-45, 45))
+        measured = [reference[max(0, frame - lag)] + bias + rng.randint(-3, 3) for frame in range(frame_count)]
+        evaluator.steps = 0
+        evaluator.alloc_total = 0
+        try:
+            result = evaluator.call_user(fn, [tuple(reference), tuple(measured)])
+        except (_SubsetError, TypeError, ValueError, IndexError, KeyError, ArithmeticError):
+            return False, {"error": "calibrator_call_failed"}
+        ok = (
+            isinstance(result, (list, tuple))
+            and len(result) == 2
+            and all(type(v) is int for v in result)
+            and abs(result[0] - bias) <= 20
+            and result[1] == lag
+        )
+        results.append(ok)
+    return all(results), {"holdout_calibrations_passed": sum(results), "holdout_case_count": len(results)}
 
 
 def _verify_ros2(files: dict[str, bytes]) -> tuple[bool, dict]:
@@ -2602,7 +2666,10 @@ def _verify_ros2(files: dict[str, bytes]) -> tuple[bool, dict]:
             }
         )
 
-    return (id_ok and nav_ok), {
+    source = files.get("submission/calibrator.py")
+    holdout_ok, holdout_report = (False, {"error": "missing_calibrator"}) if source is None else _verify_ros2_calibrator(source)
+    return (id_ok and nav_ok and holdout_ok), {
+        "holdout_calibration": holdout_report,
         "identification_ok": id_ok,
         "yaw_bias_abs_err_rad": yaw_err,
         "est_yaw_bias_rad": yaw_est,

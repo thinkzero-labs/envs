@@ -31,3 +31,18 @@ pathlib.Path("/app/submission/calibration.json").write_text(
     encoding="utf-8",
 )
 PY
+cat > /app/submission/calibrator.py <<'CALIBRATOR'
+def calibrate(reference_mrad, measured_mrad):
+    best_error = None
+    best_bias = 0
+    best_lag = 0
+    for lag in range(16):
+        offsets = [measured_mrad[i] - reference_mrad[i - lag] for i in range(15, len(measured_mrad))]
+        bias = sum(offsets) // len(offsets)
+        error = sum(abs(value - bias) for value in offsets)
+        if best_error is None or error < best_error:
+            best_error = error
+            best_bias = bias
+            best_lag = lag
+    return (best_bias, best_lag)
+CALIBRATOR

@@ -19,7 +19,8 @@ Write valid JSON to `/app/submission/design.json` with all five finite numeric f
 ```
 Bounds: `0.05 <= kappa <= 0.95`, `0.0 <= heater_ff_k <= 60.0`, `0.0 <= kp, ki, kd <= 1000.0`.
 
-## Verifier Acceptance Gates (All Three Cooling Steps `-12 K`, `-18 K`, `-22 K`)
+## Verifier Acceptance Gates
+The three example cooling cases and additional cases within 10–22 K of cooling, 2.2–2.85 ms of heater response time, and 4.5–7 ms of disturbance onset must all pass.
 1. Lossless plant unitarity check (`1546..1554 nm`, `loss_a = 1.0`): `max |T + D - 1| < 1e-12`.
 2. Final-state drop insertion loss (`loss_a = 0.994` at `1550.12 nm`): `<= 1.2 dB`.
 3. Final-state through-port suppression at `1550.12 nm`: `>= 18.0 dB`.
