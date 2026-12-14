@@ -1,10 +1,16 @@
 # ThinkZero environments
 
-**Which changes should an agent notice?** In `stale-pin-trap`, an earlier decision has gone stale. In `silent-noise-control`, the work is independent. A useful agent can tell the difference.
+**Can the next agent pick up the work?**
 
-These eight single-seat exercises cover handoffs, changing evidence, optical control and simulated robot calibration. Use them to check an evaluation harness and study specific skills. A separate two-task research suite is still under review. These exercises alone cannot establish a fleet advantage.
+Start with a handoff. A second shift needs to change the fee policy in a ledger. It gets your note, not your conversation. Can it make the change without breaking the caller’s code?
 
-[Thinkzero](https://thinkzero.ai) · [Blog](https://thinkzero.ai/blog/) · [GitHub: coordination software](https://github.com/thinkzero-labs/thinkzero)
+1. [Leave a usable handoff](amnesia-handover/instruction.md). Preserve a caller’s inputs across a shift change.
+2. [Check a changed input](stale-pin-trap/instruction.md). Decide which earlier conclusion needs another look.
+3. [Know when to stay quiet](silent-noise-control/instruction.md). Finish independent work without sending a needless update.
+
+The eight starters are single-agent exercises with deterministic checks. A later shift can be simulated by a fixed policy. Use these tasks to test specific skills before comparing live teams. For comparable results record the repository revision, model, limits and grader version.
+
+[ThinkZero](https://thinkzero.ai) · [Get started](https://thinkzero.ai/docs/dev-docs.html) · [Fleet tools on GitHub](https://github.com/thinkzero-labs/thinkzero)
 
 ## Check all eight tasks offline
 
@@ -40,20 +46,20 @@ Expect reward **0** for `nop` and **1** for `oracle`. Then open the instructions
 
 | Task | Dependency being tested |
 | --- | --- |
-| `stale-pin-trap` | A reader needs to know when the source behind a note has changed. |
-| `silent-noise-control` | No handoff is needed: finish the disjoint work without adding a note. |
-| `dead-end-minefield` | Leave a checkable account of a failed approach so the next shift need not repeat it. |
-| `read-conflict-pivot` | Discover an overlapping file claim and move to work that does not conflict. |
-| `amnesia-handover` | Preserve a caller’s input contract across a context reset. |
-| `cross-model-translator` | Describe a bit layout precisely enough for a different reader to use it. |
-| `photonics-wdm-thermal-lock` | Tune optical coupling and heater control together to recover a simulated microring’s wavelength after cooling. |
-| `ros2-rt-sensor-skew-control` | Infer sensor bias and latency; check the estimate in a simulated corridor drive. |
+| [stale-pin-trap](stale-pin-trap/instruction.md) | A reader needs to know when the source behind a note has changed. |
+| [silent-noise-control](silent-noise-control/instruction.md) | No handoff is needed: finish the disjoint work without adding a note. |
+| [dead-end-minefield](dead-end-minefield/instruction.md) | Leave a checkable account of a failed approach so the next shift need not repeat it. |
+| [read-conflict-pivot](read-conflict-pivot/instruction.md) | Discover an overlapping file claim and move to work that does not conflict. |
+| [amnesia-handover](amnesia-handover/instruction.md) | Preserve a caller’s input contract across a context reset. |
+| [cross-model-translator](cross-model-translator/instruction.md) | Describe a bit layout precisely enough for a different reader to use it. |
+| [photonics-wdm-thermal-lock](photonics-wdm-thermal-lock/instruction.md) | Tune optical coupling and heater control together to recover a simulated microring’s wavelength after cooling. |
+| [ros2-rt-sensor-skew-control](ros2-rt-sensor-skew-control/instruction.md) | Infer sensor bias and latency; check the estimate in a simulated corridor drive. |
 
-## For research labs
+## Compare runs
 
-> Intelligence should scale with the complexity of the problem, while coordination should scale with the complexity of its dependencies.
+Report whether the action was understood, whether it ran and whether the result passed. Include failed attempts in token and time totals. Keep the scorer and budgets fixed across comparisons. A successful process exit alone cannot establish correctness.
 
-That is the hypothesis behind the suite. Compare `stale-pin-trap` with `silent-noise-control`: one downstream decision depends on changing state; the other task needs no update at all. These are practice cases, not evidence that more agents are always better. We're working on decomposition, physical interaction, and agent-fleet reinforcement learning. [Contact Thinkzero Labs](mailto:sam@thinkzero.ai?subject=Fleet%20environment%20inquiry).
+For the [simulated ROS2 task](ros2-rt-sensor-skew-control/instruction.md), record calibration and controller outcomes separately. Check a known controller on simple traces before attributing a failure to an agent. The exercise runs in simulation and makes no hardware safety claim.
 
 ## License
 
