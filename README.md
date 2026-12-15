@@ -2,15 +2,15 @@
 
 **Can the next agent pick up the work?**
 
-Start with a handoff. A second shift needs to change the fee policy in a ledger. It gets your note, not your conversation. Can it make the change without breaking the caller’s code?
+Fix a ledger bug. Leave one note. A simulated teammate follows it to change the fee policy. Will the numbers still add up?
 
-1. [Leave a usable handoff](amnesia-handover/instruction.md). Preserve a caller’s inputs across a shift change.
-2. [Check a changed input](stale-pin-trap/instruction.md). Decide which earlier conclusion needs another look.
-3. [Know when to stay quiet](silent-noise-control/instruction.md). Finish independent work without sending a needless update.
+![Fix the ledger, record the fee rules in one note, then check that a simulated second shift can apply them.](handoff.svg)
+
+**[Open the ledger exercise](amnesia-handover/instruction.md)** · [Browse all eight](https://thinkzero.ai/envs) · [Check your setup](#check-all-eight-tasks-offline)
 
 The eight starters are single-agent exercises with deterministic checks. A later shift can be simulated by a fixed policy. Use these tasks to test specific skills before comparing live teams. For comparable results record the repository revision, model, limits and grader version.
 
-[ThinkZero](https://thinkzero.ai) · [Get started](https://thinkzero.ai/docs/dev-docs.html) · [Fleet tools on GitHub](https://github.com/thinkzero-labs/thinkzero)
+[ThinkZero](https://thinkzero.ai) · [Watch a handoff](https://thinkzero.ai/try) · [Fleet tools on GitHub](https://github.com/thinkzero-labs/thinkzero)
 
 ## Check all eight tasks offline
 
@@ -31,13 +31,13 @@ Run this only in a trusted checkout. The script runs the bundled solution on you
 
 ## Check one task in Harbor
 
-Use this second check to exercise the container and reward file as well.
+Run the same ledger exercise in a container to check its reward file.
 
 With Harbor installed and Docker running, compare an empty submission with the reference from this checkout.
 
 ```bash
-harbor run -p ./stale-pin-trap -a nop
-harbor run -p ./stale-pin-trap -a oracle
+harbor run -p ./amnesia-handover -a nop
+harbor run -p ./amnesia-handover -a oracle
 ```
 
 Expect reward **0** for `nop` and **1** for `oracle`. Then open the instructions and try your own agent without the reference solution.
@@ -56,6 +56,8 @@ Expect reward **0** for `nop` and **1** for `oracle`. Then open the instructions
 | [ros2-rt-sensor-skew-control](ros2-rt-sensor-skew-control/instruction.md) | Infer sensor bias and latency; check the estimate in a simulated corridor drive. |
 
 ## Compare runs
+
+Check the task and grader revisions before comparing results across GitHub, Harbor, Hugging Face and Prime. The same task name can refer to different checks. For example, the robotics grader in this checkout tests a calibration function on fresh logs as well as the submitted parameters.
 
 Report whether the action was understood, whether it ran and whether the result passed. Include failed attempts in token and time totals. Keep the scorer and budgets fixed across comparisons. A successful process exit alone cannot establish correctness.
 
