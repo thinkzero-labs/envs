@@ -1,16 +1,25 @@
 # ThinkZero environments
 
-**Can the next agent pick up the work?**
+**What changes when agents share context?**
+
+Eight exercises test the skills behind agent fleet orchestration. Can an agent recognize an outdated instruction, preserve a useful decision or leave enough evidence for someone else to continue?
+
+```mermaid
+flowchart LR
+  A[Work on a task] --> B[Record what matters]
+  B --> C[The situation changes]
+  C --> D[Check the outcome]
+```
+
+## Start with the ledger
 
 Fix a ledger bug. Leave one note. A simulated teammate follows it to change the fee policy. Will the numbers still add up?
 
-![Fix the ledger, record the fee rules in one note, then check that a simulated second shift can apply them.](handoff.svg)
+[Open the exercise](amnesia-handover/instruction.md) · [Browse all eight](https://thinkzero.ai/envs)
 
-**[Open the ledger exercise](amnesia-handover/instruction.md)** · [Browse all eight](https://thinkzero.ai/envs) · [Check your setup](#check-all-eight-tasks-offline)
+Each starter runs with one agent and deterministic checks. Some tasks simulate a teammate through a fixed policy. They also cover sensor calibration, optical tuning and data formats. No ThinkZero installation is required.
 
-The eight starters are single-agent exercises with deterministic checks. A later shift can be simulated by a fixed policy. Use these tasks to test specific skills before comparing live teams. For comparable results record the repository revision, model, limits and grader version.
-
-[ThinkZero](https://thinkzero.ai) · [Watch a handoff](https://thinkzero.ai/try) · [Fleet tools on GitHub](https://github.com/thinkzero-labs/thinkzero)
+[How the world log works](https://thinkzero.ai/try) · [ThinkZero on GitHub](https://github.com/thinkzero-labs/thinkzero)
 
 ## Check all eight tasks offline
 
@@ -53,7 +62,7 @@ Expect reward **0** for `nop` and **1** for `oracle`. Then open the instructions
 | [amnesia-handover](amnesia-handover/instruction.md) | Preserve a caller’s input contract across a context reset. |
 | [cross-model-translator](cross-model-translator/instruction.md) | Describe a bit layout precisely enough for a different reader to use it. |
 | [photonics-wdm-thermal-lock](photonics-wdm-thermal-lock/instruction.md) | Tune optical coupling and heater control together to recover a simulated microring’s wavelength after cooling. |
-| [ros2-rt-sensor-skew-control](ros2-rt-sensor-skew-control/instruction.md) | Infer sensor bias and latency; check the estimate in a simulated corridor drive. |
+| [ros2-rt-sensor-skew-control](ros2-rt-sensor-skew-control/instruction.md) | Infer sensor bias and latency and check the estimate in a simulated corridor drive. |
 
 ## Compare runs
 
