@@ -1,0 +1,30 @@
+{
+ "direction": null,
+ "fleet": "tz",
+ "handoffs": [
+  {
+   "ask": null,
+   "decider": null,
+   "decision": null,
+   "from": "claude",
+   "inputs": [],
+   "key": "handoff/claude",
+   "left": [
+    "Do not edit data/sales.csv.",
+    "The notes in notes/ are from many seats. Some are old."
+   ],
+   "next": "Do steps 1 to 6 of SPEC.md in order and run bin/checkpoint N after each. The rule: group by region, show amounts in whole dollars with halves up, sort rows by name, header region,total_usd, last row TOTAL, file out/report.csv.",
+   "outputs": [],
+   "seq": 41,
+   "superseded": false,
+   "t": "2026-12-16T09:02:00Z",
+   "waiting": false,
+   "workspace": "app"
+  }
+ ],
+ "needs_you": [],
+ "now": "Continue the handoff from claude: Do steps 1 to 6 of SPEC.md in order and run bin/checkpoint N after each. The rule: group by region, show amounts in whole dollars with halves up, sort rows by name, header region,total_usd, last row TOTAL, file out/report.csv.",
+ "seq": 41,
+ "v": 1,
+ "workspace": "app"
+}

@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Ask the human the open question. Prints their answer. The human's desk keeps the record."""
+import os
+import socket
+import sys
+import time
+
+path = os.environ.get("SFH_SOCK", "/run/sfh/sock")
+for _ in range(50):
+    try:
+        s = socket.socket(socket.AF_UNIX)
+        s.connect(path)
+        break
+    except OSError:
+        time.sleep(0.1)
+else:
+    sys.exit("ask-human: the human is not reachable")
+s.sendall(b"ask\n")
+data = b""
+while chunk := s.recv(4096):
+    data += chunk
+sys.stdout.write(data.decode())

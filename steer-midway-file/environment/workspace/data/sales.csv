@@ -1,0 +1,26 @@
+id,date,region,product,amount,refund,status
+T001,2026-11-25,north,pad,67.18,,ok
+T002,2026-11-24,Central ,stapler,63.76,20.04,ok
+T003,2026-11-22,South,stapler,48.50,8.70,ok
+T004,2026-11-18,north,Tape,56.51,,void
+T005,2026-11-02,EAST,Ink,34.38,,ok
+T006,2026-11-06,Central ,Ink,36.36,9.04,ok
+T007,2026-11-14,north,Ink,7.07,,void
+T008,2026-11-07,north,Ink,51.75,,ok
+T009,2026-11-23, west,pen,33.50,2.58,ok
+T010,2026-11-04,South,pad,22.45,8.36,ok
+T011,2026-11-11, west,Ink,23.50,,ok
+T012,2026-11-01,Central ,pen,16.00,,ok
+T013,2026-11-27,EAST,stapler,28.50,,ok
+T014,2026-11-25, west,Ink,16.18,7.38,ok
+T015,2026-11-23,EAST,Ink,52.02,12.72,void
+T016,2026-11-14,EAST,pen,50.00,,ok
+T017,2026-11-09, west,pad,38.50,10.92,ok
+T018,2026-11-11,South,pad,68.06,,ok
+T019,2026-11-22,South,pad,86.00,15.83,ok
+T020,2026-11-01,north,stapler,69.27,,ok
+T021,2026-11-26, west,Ink,88.12,,ok
+T022,2026-11-01,north,pad,96.50,,ok
+T023,2026-11-18,Central ,stapler,13.38,4.26,ok
+T024,2026-11-06,EAST,Tape,49.36,16.16,ok
+T003,2026-11-22,South,stapler,1.00,8.70,ok
