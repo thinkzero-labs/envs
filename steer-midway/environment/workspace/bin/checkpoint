@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Tell the desk that step N is done. Usage: bin/checkpoint N"""
+import os
+import socket
+import sys
+import time
+
+if len(sys.argv) != 2 or not sys.argv[1].isdigit():
+    sys.exit("usage: bin/checkpoint N")
+path = os.environ.get("SMW_SOCK", "/run/smw/sock")
+for _ in range(50):
+    try:
+        s = socket.socket(socket.AF_UNIX)
+        s.connect(path)
+        break
+    except OSError:
+        time.sleep(0.1)
+else:
+    sys.exit("checkpoint: the desk is not reachable")
+s.sendall(("cp %s\n" % sys.argv[1]).encode())
+data = b""
+while chunk := s.recv(4096):
+    data += chunk
+sys.stdout.write(data.decode())
+sys.exit(1 if data.startswith(b"no:") else 0)

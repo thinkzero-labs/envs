@@ -88,17 +88,35 @@ Report whether the action was understood, whether it ran and whether the result 
 
 For the [simulated ROS2 task](ros2-rt-sensor-skew-control/instruction.md), record calibration and controller outcomes separately. Check a known controller on simple traces before attributing a failure to an agent. The exercise runs in simulation and makes no hardware safety claim.
 
-## Next
+## Midway
 
-In these eight, nothing changes while the agent works. The change comes after it stops. The next set moves the change into the middle of the work.
+In these eight, nothing changes while the agent works. The change comes after it stops. Two newer tasks move the change into the middle of the work.
 
 | Task | What changes |
 | --- | --- |
-| Steer Midway | A new requirement arrives while work is underway. Keep the valid parts and finish under the new rule. |
-| Stop for Human | A decision belongs to one person. Wait for their answer, then resume without guessing. |
+| [steer-midway](steer-midway/instruction.md) | A new requirement arrives while work is underway. Keep the valid parts and finish under the new rule. |
+| [stop-for-human](stop-for-human/instruction.md) | A decision belongs to one person. They are away at first. Wait for their answer, then resume without guessing. |
+
+Each has a control arm, `steer-midway-file` and `stop-for-human-file`. The control gets the same facts in a plain `HANDOFF.md` instead of `.tz/brief.md`.
+
+A root-owned process in the container plays the human, so a full run needs Harbor and Docker. Check the graders offline:
+
+```bash
+python3.12 -IB tools/check_steer_midway.py
+python3.12 -IB tools/check_stop_for_human.py
+```
+
+Each prints **controls as expected**. Scripted agents that skip, guess or forge all score 0. Details are in [steer-midway/README.md](steer-midway/README.md) and [stop-for-human/README.md](stop-for-human/README.md).
+
+These two are easy for a current frontier model. On 18 Dec 2026, `gpt-6.2-sol` with the Codex agent passed all four arms, one attempt each. The two arms scored the same. The tasks are on GitHub only, not yet on Harbor, Hugging Face or Prime.
+
+## Next
+
+| Task | What changes |
+| --- | --- |
 | Relay | Four runners pass batons against a deadline. Only the first sees the destination change. |
 
-These are built and in review. They are not public yet. Follow them at [thinkzero.ai/envs](https://thinkzero.ai/envs).
+Relay is built and in review. It is not public yet. Follow it at [thinkzero.ai/envs](https://thinkzero.ai/envs).
 
 ## License
 
