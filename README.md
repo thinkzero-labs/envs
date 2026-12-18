@@ -33,6 +33,8 @@ What they are not:
 - Not a sealed benchmark. The reference solutions are public and the instructions say what to write. A pass shows the agent followed the spec. It does not show that a fleet works well together.
 - Not hardware. The physics tasks are small offline simulations. The robot task does not run ROS 2.
 
+A current frontier model passes all eight. On 18 Dec 2026, `gpt-6.2-sol` with the Codex agent scored 8/8 on Harbor 1.0.1, one attempt per task.
+
 Use them to check a harness, study a reward or compare agents on one grader version.
 
 ## Check all eight tasks offline
