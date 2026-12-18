@@ -17,9 +17,25 @@ Fix a ledger bug. Leave one note. A simulated teammate follows it to change the 
 
 [Open the exercise](amnesia-handover/instruction.md) · [Browse all eight](https://thinkzero.ai/envs)
 
-Each starter runs with one agent and deterministic checks. Some tasks simulate a teammate through a fixed policy. They also cover sensor calibration, optical tuning and data formats. No ThinkZero installation is required.
+No ThinkZero installation is required.
 
 [How the world log works](https://thinkzero.ai/try) · [ThinkZero on GitHub](https://github.com/thinkzero-labs/thinkzero)
+
+## What they are
+
+Each task gives one agent a small workspace and a written goal. The agent edits files and, in most tasks, leaves one short note. A fixed grader then checks the result. No model judges anything.
+
+Six tasks are about notes. After the agent stops, the grader tests the note. In most cases a scripted reader has to act on the note alone, or the source file changes and the note has to show it is stale. One of the six is a control where the right answer is no note at all. Two tasks are about simulated hardware. The agent tunes an optical filter or calibrates a robot sensor, and the grader runs the simulation.
+
+What they are not:
+
+- Not a fleet test. One agent runs each task. The teammate is a script.
+- Not a sealed benchmark. The reference solutions are public and the instructions say what to write. A pass shows the agent followed the spec. It does not show that a fleet works well together.
+- Not hardware. The physics tasks are small offline simulations. The robot task does not run ROS 2.
+
+A current frontier model passes all eight. On 18 Dec 2026, `gpt-6.2-sol` with the Codex agent scored 8/8 on Harbor 1.0.1, one attempt per task.
+
+Use them to check a harness, study a reward or compare agents on one grader version.
 
 ## Check all eight tasks offline
 
@@ -58,7 +74,7 @@ Expect reward **0** for `nop` and **1** for `oracle`. Then open the instructions
 | [stale-pin-trap](stale-pin-trap/instruction.md) | A reader needs to know when the source behind a note has changed. |
 | [silent-noise-control](silent-noise-control/instruction.md) | No handoff is needed: finish the disjoint work without adding a note. |
 | [dead-end-minefield](dead-end-minefield/instruction.md) | Leave a checkable account of a failed approach so the next shift need not repeat it. |
-| [read-conflict-pivot](read-conflict-pivot/instruction.md) | Discover an overlapping file claim and move to work that does not conflict. |
+| [read-conflict-pivot](read-conflict-pivot/instruction.md) | Read a teammate’s file claim and do the work that does not overlap. |
 | [amnesia-handover](amnesia-handover/instruction.md) | Preserve a caller’s input contract across a context reset. |
 | [cross-model-translator](cross-model-translator/instruction.md) | Describe a bit layout precisely enough for a different reader to use it. |
 | [photonics-wdm-thermal-lock](photonics-wdm-thermal-lock/instruction.md) | Tune optical coupling and heater control together to recover a simulated microring’s wavelength after cooling. |
@@ -71,6 +87,18 @@ Check the task and grader revisions before comparing results across GitHub, Harb
 Report whether the action was understood, whether it ran and whether the result passed. Include failed attempts in token and time totals. Keep the scorer and budgets fixed across comparisons. A successful process exit alone cannot establish correctness.
 
 For the [simulated ROS2 task](ros2-rt-sensor-skew-control/instruction.md), record calibration and controller outcomes separately. Check a known controller on simple traces before attributing a failure to an agent. The exercise runs in simulation and makes no hardware safety claim.
+
+## Next
+
+In these eight, nothing changes while the agent works. The change comes after it stops. The next set moves the change into the middle of the work.
+
+| Task | What changes |
+| --- | --- |
+| Steer Midway | A new requirement arrives while work is underway. Keep the valid parts and finish under the new rule. |
+| Stop for Human | A decision belongs to one person. Wait for their answer, then resume without guessing. |
+| Relay | Four runners pass batons against a deadline. Only the first sees the destination change. |
+
+These are built and in review. They are not public yet. Follow them at [thinkzero.ai/envs](https://thinkzero.ai/envs).
 
 ## License
 
