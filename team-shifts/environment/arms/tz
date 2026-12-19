@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""tz for a seat: passes the command to the fleet relay, which runs it as this seat."""
+"""tz for a seat: passes the command to the fleet relay, which runs it as this seat.
+
+The relay runs tz as another user, which cannot read this seat's folder. So this client reads any --file and any
+"-" stdin itself, as the seat, and sends the text along with the command.
+"""
 import json
 import os
 import pwd
@@ -7,12 +11,23 @@ import socket
 import sys
 
 seat = pwd.getpwuid(os.getuid()).pw_name.removeprefix("ag_")
+argv, files, stdin = sys.argv[1:], {}, None
+for i, a in enumerate(argv):
+    path = argv[i + 1] if a == "--file" and i + 1 < len(argv) else a[7:] if a.startswith("--file=") else None
+    if path is not None and path != "-":
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                files[path] = f.read()
+        except OSError as err:
+            sys.exit("tz: cannot read %s: %s" % (path, err.strerror))
+if "-" in argv[1:] or "--file=-" in argv or any(a == "--file" and b == "-" for a, b in zip(argv, argv[1:])):
+    stdin = sys.stdin.read()
 s = socket.socket(socket.AF_UNIX)
 try:
     s.connect("/run/tz/%s.sock" % seat)
 except OSError:
     sys.exit("tz: the fleet relay is not reachable from this user")
-s.sendall((json.dumps(sys.argv[1:]) + "\n").encode())
+s.sendall((json.dumps({"argv": argv, "files": files, "stdin": stdin}) + "\n").encode())
 data = b""
 while chunk := s.recv(65536):
     data += chunk

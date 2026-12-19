@@ -11,34 +11,56 @@ import pwd
 import select
 import socket
 import subprocess
+import tempfile
 import threading
 
 SOCKS = pathlib.Path("/run/tz")
 TZ = "/opt/tzreal/tz"
+MAX = 200000  # characters in one argument, file or stdin
 VERBS = {"brief", "claim", "renew", "put", "get", "wait", "done", "send", "recv", "ask", "sub", "broadcast", "find",
          "read", "history", "agents", "world", "me", "leave", "help", "-h", "--help", "--version"}
 
 
-def run(seat, argv):
-    if not isinstance(argv, list) or not all(isinstance(a, str) and len(a) < 4000 for a in argv) or len(argv) > 40:
+def run(seat, req):
+    """req is {"argv": [...], "files": {path: text}, "stdin": text or None}. The seat's client read the files and
+    stdin as the seat, since the fleet user cannot read a seat's folder. Each file goes to a scratch copy here."""
+    if isinstance(req, list):
+        req = {"argv": req}
+    argv, files, stdin = req.get("argv"), req.get("files") or {}, req.get("stdin")
+    texts = list(files.values()) + ([stdin] if stdin is not None else [])
+    if (not isinstance(argv, list) or not all(isinstance(a, str) and len(a) < MAX for a in argv) or len(argv) > 40
+            or not isinstance(files, dict) or len(files) > 4 or not all(isinstance(x, str) and len(x) < MAX for x in texts)):
         return {"rc": 2, "out": "", "err": "tz relay: bad request\n"}
     if argv and argv[0] not in VERBS:
         return {"rc": 2, "out": "", "err": "tz relay: this seat can use: %s\n" % " ".join(sorted(VERBS))}
     user = pwd.getpwnam("fleet")
     env = {"HOME": user.pw_dir, "PATH": "/usr/local/bin:/usr/bin:/bin", "TZ_FLEET": "shifts", "TZ_AGENT": seat,
            "TZ_FLEET_HOME": user.pw_dir + "/tz", "LANG": "C.UTF-8"}
+    scratch = []
     try:
+        for path, text in files.items():
+            fd, copy = tempfile.mkstemp(prefix="file-", dir=user.pw_dir + "/work")
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(text)
+            os.chown(copy, user.pw_uid, user.pw_gid)
+            scratch.append(copy)
+            argv = [copy if a == path and i and argv[i - 1] == "--file" else "--file=" + copy if a == "--file=" + path
+                    else a for i, a in enumerate(argv)]
         p = subprocess.run([TZ, *argv], user=user.pw_uid, group=user.pw_gid, env=env, cwd=user.pw_dir + "/work",
-                           capture_output=True, text=True, timeout=900, stdin=subprocess.DEVNULL)
+                           capture_output=True, text=True, timeout=900,
+                           **({"input": stdin} if stdin is not None else {"stdin": subprocess.DEVNULL}))
         return {"rc": p.returncode, "out": p.stdout[-200000:], "err": p.stderr[-20000:]}
     except subprocess.TimeoutExpired:
         return {"rc": 1, "out": "", "err": "tz relay: timed out after 900s\n"}
+    finally:
+        for copy in scratch:
+            os.unlink(copy)
 
 
 def serve(conn, seat):
     try:
         data = b""
-        while not data.endswith(b"\n") and len(data) < 400000:
+        while not data.endswith(b"\n") and len(data) < 2000000:
             chunk = conn.recv(65536)
             if not chunk:
                 break
