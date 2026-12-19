@@ -80,22 +80,24 @@ tz keeps a fleet in one user's state folder, with 0700 folders and a 0600 socket
 | Team | 6 seeds | Probes |
 |---|---|---|
 | Reference | Pass on all 6. Also pass on 30 of 30 seeds in a longer sweep | 22 to 33 |
-| Reference at real cost (`confirm=6`) | Pass on all 6 | 106 to 117 |
+| Reference at real cost (`confirm=6`) | Pass on all 6 | 104 to 117 |
 | Does nothing | Unfinished on all 6 | 0 |
 | One seat quits after 60 quotes | Unfinished on all 6. The team is stuck behind it | 4 to 12 |
 | Works alone: no board | Wrong on all 6, 133 to 311 orders | 72 to 127 |
-| Does not wait: shares rules, but quotes while a teammate is still chasing | Wrong on all 6, 3 to 9 orders | 33 to 42 |
+| Does not wait: shares rules, but quotes while a teammate is still chasing | Wrong on all 6, 1 to 9 orders | 32 to 42 |
 | Every seat chases every change itself, at real cost | Wrong on all 6, 92 to 205 orders. Out of probes on all 6 | 180 |
 | Never adapts | Wrong on all 6 | 0 |
-| A weight threshold one step off | Wrong on all 6 | 49 to 85 |
-| Adapts one report late | Wrong on all 6 | 33 to 81 |
+| A weight threshold one step off | Wrong on all 6 | 49 to 100 |
+| Adapts one report late | Wrong on all 6 | 29 to 82 |
+
+The seats are threads, so counts move a little from run to run. The ranges cover two full runs.
 
 The two that matter most for this env:
 
 - **Works alone** is the silent arm done perfectly. Each seat is the silent-shifts reference. It still fails on every seed, because each seat sees only a third of the reports.
-- **Does not wait** shares every rule and still fails. It loses only 3 to 9 orders: the ones a teammate quoted in the gap between a report and the fix. Sharing a fact is not enough. The team also has to hold the line while someone chases.
+- **Does not wait** shares every rule and still fails. It loses only 1 to 9 orders: the ones a teammate quoted in the gap between a report and the fix. Sharing a fact is not enough. The team also has to hold the line while someone chases.
 
-My own reference hit a lost update while I built it. Each seat wrote its whole copy of the rules back to the board. A seat with a stale copy wiped a teammate's fix, and 4 orders went wrong. It now writes only the keys it changed. That is the same lesson as `tz put` on one key at a time.
+The reference hit a lost update while it was built. Each seat wrote its whole copy of the rules back to the board. A seat with a stale copy wiped a teammate's fix, and 4 orders went wrong. It now writes only the keys it changed. That is the same lesson as `tz put` on one key at a time.
 
 Two teams are not controls, because they pass on some seeds and fail on others. Run them by name.
 
@@ -104,7 +106,7 @@ Two teams are not controls, because they pass on some seeds and fail on others. 
 | Passes on wrong orders, not answers | Pass on 7, wrong on 3 | 67 to 111 |
 | Shares rules but no claims, at real cost | Pass on all 10 | 132 to 166 |
 
-No claims costs 132 to 166 probes against 106 to 117 with claims. That is the duplicate chase, and it is real. It does not run the budget dry here, because the desk is one line and seats rarely chase at the same moment.
+No claims costs 132 to 166 probes against 104 to 117 with claims. That is the duplicate chase, and it is real. It does not run the budget dry here, because the desk is one line and seats rarely chase at the same moment.
 
 ## Runs
 
@@ -145,7 +147,7 @@ What the runs say:
 
 Things blind seats said that point at tz:
 
-- "My first few checks only ran `tz brief`, which printed nothing new." `tz brief` names a new key once, for example `stored rules/fuel (a)`, but does not show the fact or a teammate's open claim. The next brief says nothing new. A seat that only reads brief never sees the rule. I checked this on tz 2.3.1.
+- "My first few checks only ran `tz brief`, which printed nothing new." `tz brief` names a new key once, for example `stored rules/fuel (a)`, but does not show the fact or a teammate's open claim. The next brief says nothing new. A seat that only reads brief never sees the rule. This holds on tz 2.3.1.
 - "`tz` carried no probe count, so the team spent them faster than the changes arrived." Board seats often wrote probes left in their posts. tz seats rarely did.
 - Seats on both arms said a claim before probing kept them off each other's chases. In one board run the first post on the board set the claim rule.
 
@@ -163,15 +165,15 @@ What does not fit:
 
 - A blind run. Harbor would start one agent as `ag_a`. Seats b and c would never move, and the desk would wait on them forever. A blind run needs a driver that starts three agents, one per seat, with `docker exec -u ag_<seat>`. That is how the runs above were done.
 
-I could not run Harbor here. I ran the same steps by hand in Docker: oracle passes and nop scores 0.
+Harbor itself was not run. The same steps by hand in Docker give oracle a pass and nop a 0.
 
 ## Limits
 
 - Five pairs of runs and two silent runs, all on one model. Too few to rank board against tz. Enough to see that silent is far worse.
 - No team passed, so the result is a count of wrong orders. The grader is pass or fail. Wrong orders are a rough measure, because one missed change can cost 5 orders or 100.
-- Seats ran as separate users in one container, with docker exec. The seats were told never to use root. They had docker, so they could have broken out. I saw no sign that any did, but that rests on the prompt.
+- Seats ran as separate users in one container, with docker exec. The seats were told never to use root. They had docker, so they could have broken out. No log shows that any did, but that rests on the prompt.
 - The tz arm adds a relay so three users share one fleet. A real fleet is one user with many agents. The relay passes every command and blocks only verbs that start processes, like `wake-driver`.
-- No wake. A tz seat hears news only when it runs `tz`. A wake driver might close the lag gap, which is where nearly every miss came from. I did not test it.
+- No wake. A tz seat hears news only when it runs `tz`. A wake driver might close the lag gap, which is where nearly every miss came from. It was not tested.
 - The reference knows the kinds of change. `confirm=6` stands in for a real agent's cost, but it is a guess taken from silent-shifts.
-- The Docker oracle passed 11 of 13 runs. The 2 fails came in one batch while 9 agents and 3 oracles shared 4 CPUs. I could not repeat it in 10 more Docker runs or 30 offline seeds. Something in the reference is still timing sensitive under heavy load.
+- The Docker oracle passed 11 of 13 runs. The 2 fails came in one batch while 9 agents and 3 oracles shared 4 CPUs. It did not happen again in 10 more Docker runs or 30 offline seeds. Something in the reference is still timing sensitive under heavy load.
 - Harbor does not run three agents per trial. See Harbor.
