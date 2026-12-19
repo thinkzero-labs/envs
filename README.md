@@ -126,7 +126,7 @@ python3.12 -B tools/check_silent_shifts.py 6
 
 It prints **controls as expected**. The reference passes every seed and 37 broken agents fail.
 
-This one is hard. In blind runs on 19 Dec 2026, Claude Fable 5.2 and Claude Sonnet each passed 1 run in 3. That is too few runs for a firm rate, and there is no Harbor run with a paid model yet. Details are in [silent-shifts/README.md](silent-shifts/README.md). It is also a public Harbor task:
+This one is hard. In blind runs on 19 Dec 2026, Claude Fable 5.2 and Claude Sonnet each passed 1 run in 3. That is too few runs for a firm rate. On Harbor, `gpt-6.2-sol` with the Codex agent passed 0 of 5. Details are in [silent-shifts/README.md](silent-shifts/README.md). It is also a public Harbor task:
 
 ```bash
 harbor run -t thinkzero/silent-shifts -a <agent> -m <model>
