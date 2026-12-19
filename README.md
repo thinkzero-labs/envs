@@ -150,7 +150,7 @@ python3.12 -B tools/check_team_shifts.py 6
 
 It prints **controls as expected**. The reference team passes every seed. A team whose seats work alone fails every seed, and so does a team that shares rules but does not wait for a teammate who is still chasing.
 
-In 12 blind runs with Claude Sonnet seats on 19 Dec 2026, no team passed. Silent teams got 229 and 268 orders wrong. Board teams got a median of 80 wrong, and tz teams a median of 66, over 5 seeds each. The board won 3 of the 5 seeds, so tz did not beat a plain file here. Nearly every miss came from a seat that had not yet read a change a teammate had already found. Details are in [team-shifts/README.md](team-shifts/README.md). Harbor runs one agent per trial, so only the oracle and nop fit Harbor.
+In blind runs on 19 Dec 2026, no Sonnet team passed. Silent teams got 229 and 268 orders wrong, board teams a median of 80 and tz teams a median of 66. Opus 5.5 teams passed 8 of 10, the board 5 of 5 and tz 3 of 5. Opus teams on both arms stopped quoting until every wrong order had a fix. Both tz fails began with a fault in the env's tz relay, since fixed. tz did not beat a plain file in either round. Details are in [team-shifts/README.md](team-shifts/README.md). Harbor runs one agent per trial, so only the oracle and nop fit Harbor.
 
 ## Next
 

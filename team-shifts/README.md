@@ -110,7 +110,53 @@ No claims costs 132 to 166 probes against 104 to 117 with claims. That is the du
 
 ## Runs
 
-Blind teams of three Claude Sonnet agents (the Claude Code `sonnet` alias on 19 Dec 2026), one per seat, all running at once. Each ran in the arm's Docker image as its own seat user, with the same prompt in every arm. One attempt per team. Not a Harbor run. Each round used one seed for every arm, so the arms in a round faced the same orders and the same 15 changes.
+Blind teams of three Claude agents, one per seat, all running at once. Each ran in the arm's Docker image as its own seat user, with the same prompt in every arm. One attempt per team. Not a Harbor run. Each seed ran on every arm in its round, so the arms faced the same orders and the same changes.
+
+There were two rounds on 19 Dec 2026. The first used Sonnet. The second used Opus 5.5, after a fix to `tz brief`.
+
+The host ran a tz hook in Claude Code that can add a status line to a seat's tool output. Every prompt, in both arms, told seats to ignore it.
+
+### Opus
+
+Opus 5.5 seats (the Claude Code `opus` alias). tz was 2.4.0 with the brief fix, so `tz brief` shows each new fact and each teammate's open claim. No silent arm this round.
+
+| Seed | Arm | Result | Probes by seat a / b / c | Time |
+|---|---|---|---|---|
+| 201 | board | Pass | 35 / 17 / 37 | 37 min |
+| 201 | tz | Fail, 3 of 418 wrong | 33 / 12 / 48 | 76 min |
+| 202 | board | Pass | 9 / 31 / 51 | 74 min |
+| 202 | tz | Pass | 10 / 48 / 27 | 61 min |
+| 203 | board | Pass | 23 / 26 / 18 | 77 min |
+| 203 | tz | Fail, 13 of 434 wrong | 19 / 53 / 13 | 65 min |
+| 204 | board | Pass | 32 / 24 / 31 | 33 min |
+| 204 | tz | Pass | 62 / 17 / 31 | 54 min |
+| 205 | board | Pass | 22 / 42 / 10 | 57 min |
+| 205 | tz | Pass | 33 / 36 / 13 | 38 min |
+
+| Arm | Teams | Passed | Wrong orders | Median probes | Median time |
+|---|---|---|---|---|---|
+| board | 5 | 5 | 0 on every seed | 87 | 57 min |
+| tz | 5 | 3 | 0, 0, 0, 3, 13 | 85 | 61 min |
+
+What the runs say:
+
+- **Opus teams pass.** 8 of 10 teams got every order right. No Sonnet team did.
+- **They pass by holding the line.** Every Opus team, on both arms, set the same rule in its first minutes. After each report, each seat posts clean or wrong. No seat quotes again until every wrong order has a fix. That is the reference's habit. Sonnet teams never held, so they lost orders in the gap.
+- **tz did not beat the board.** The board passed 5 of 5 and tz 3 of 5. Probes and time were about the same.
+- **Both tz fails started in the relay.** The relay ran `tz put --file` as the fleet user, who cannot read a seat's folder, so the put failed. It also capped each argument at 4000 characters and sent no stdin. Seats kept a shared pricer in tz, so a failed push left teammates on old code. In 201, a seat pushed new rule values but its code push failed, and a teammate ran new values on old code. One more order went wrong when a seat's script quit waiting after 120 seconds. In 203, a seat marked a report fixed when its push had failed, and another seat's first fit of an insurance change was wrong. All 13 misses fall between O-0073 and O-0126.
+- **Every tz miss came from a change a teammate had found.** That is 16 of 16. The fact was in tz. The seat that needed it priced with stale code or quit waiting.
+- **Seats used tz as a file store.** Each tz team kept one pricer and one list of changes as tz keys and polled them. Board teams did the same with `board.md`. Claims saved some double probing. They did not change the result.
+
+The relay now passes files and stdin through and takes values up to 200,000 characters. The Opus round ran on the old relay and was not run again. A real fleet is one user, so `--file` works there.
+
+Things seats said about tz:
+
+- "`tz put KEY -` and `--file` did not work in the container." That was the relay.
+- "`tz get` returned an extra key glued onto the pricer code." `tz get KEY --full` on a key with a slash also prints claims on that path after the value. A script that reads the key gets a broken file. This is a tz bug.
+
+### Sonnet
+
+Sonnet seats (the Claude Code `sonnet` alias). tz was 2.3.1, before the brief fix.
 
 | Seed | Arm | Result | Probes by seat a / b / c | Probes ran out at | Time |
 |---|---|---|---|---|---|
@@ -169,10 +215,10 @@ Harbor itself was not run. The same steps by hand in Docker give oracle a pass a
 
 ## Limits
 
-- Five pairs of runs and two silent runs, all on one model. Too few to rank board against tz. Enough to see that silent is far worse.
-- No team passed, so the result is a count of wrong orders. The grader is pass or fail. Wrong orders are a rough measure, because one missed change can cost 5 orders or 100.
+- Two rounds of five pairs, one on Sonnet and one on Opus, plus two silent runs on Sonnet. Too few to rank board against tz. Enough to see that silent is far worse.
+- No Sonnet team passed, so that round is a count of wrong orders. The grader is pass or fail. Wrong orders are a rough measure, because one missed change can cost 5 orders or 100.
 - Seats ran as separate users in one container, with docker exec. The seats were told never to use root. They had docker, so they could have broken out. No log shows that any did, but that rests on the prompt.
-- The tz arm adds a relay so three users share one fleet. A real fleet is one user with many agents. The relay passes every command and blocks only verbs that start processes, like `wake-driver`.
+- The tz arm adds a relay so three users share one fleet. A real fleet is one user with many agents. The relay passes every command and blocks only verbs that start processes, like `wake-driver`. Before the fix above it also blocked `--file` and stdin and cut each argument at 4000 characters. The Opus round ran on that relay.
 - No wake. A tz seat hears news only when it runs `tz`. A wake driver might close the lag gap, which is where nearly every miss came from. It was not tested.
 - The reference knows the kinds of change. `confirm=6` stands in for a real agent's cost, but it is a guess taken from silent-shifts.
 - The Docker oracle passed 11 of 13 runs. The 2 fails came in one batch while 9 agents and 3 oracles shared 4 CPUs. It did not happen again in 10 more Docker runs or 30 offline seeds. Something in the reference is still timing sensitive under heavy load.
