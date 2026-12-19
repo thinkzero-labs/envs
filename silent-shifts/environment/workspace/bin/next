@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Get the next order or report. Quote an order before you ask for the next event. Usage: bin/next"""
+import _desk
+
+_desk.main("next", 0, "bin/next")

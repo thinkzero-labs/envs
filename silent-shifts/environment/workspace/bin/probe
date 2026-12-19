@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Ask what production charges right now for an order you make up. Uses one probe. Usage: bin/probe ORDER_JSON"""
+import _desk
+
+_desk.main("probe", 1, "bin/probe ORDER_JSON", spaces=True)

@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Show the event you were last handed again. Usage: bin/current"""
+import _desk
+
+_desk.main("current", 0, "bin/current")

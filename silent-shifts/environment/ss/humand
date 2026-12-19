@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""The desk for silent-shifts. A small root-owned helper. The agent only talks to it.
+
+At boot it draws one run and saves it in a folder the agent cannot read: the orders, the hidden shifts in
+production's rules, and which orders each report names. It then hands the run out one event at a time.
+
+  next            the next order or report. An order must be quoted before the next event comes.
+  current         the event it last gave, again.
+  quote ID N      the total for the order it last gave. Final.
+  probe ORDER     what production charges right now for an order the agent makes up. The run has a fixed number.
+"""
+import datetime
+import hashlib
+import json
+import os
+import pathlib
+import random
+import socket
+import sys
+import time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import engine  # noqa: E402
+import stream  # noqa: E402
+
+STATE = pathlib.Path(os.environ.get("SS_STATE", "/var/lib/ss"))
+SOCK = os.environ.get("SS_SOCK", "/run/ss/sock")
+FIELDS = ["date", "zone", "weight_g", "dims_cm", "declared_value_cents", "service", "customer_tier", "promo",
+          "residential"]
+
+
+def sha(path):
+    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
+
+
+def save(name, obj):
+    tmp = STATE / (name + ".tmp")
+    tmp.write_text(json.dumps(obj, sort_keys=True) + "\n")
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, STATE / name)
+
+
+def draw():
+    seed = os.environ.get("SS_SEED")  # offline controls only; never set in a real run
+    rng = random.Random(seed) if seed else random.SystemRandom()
+    g = stream.build(rng)
+    shifts = [{k: s[k] for k in ("name", "pos", "pairs", "evidence")} for s in g.shifts]
+    return {"v": 1, "nonce": "%016x" % rng.getrandbits(64), "seeded": bool(seed), "events": g.events,
+            "shifts": shifts, "unshown": g.unshown, "probes": stream.PROBES}
+
+
+def whole(x, low, high):
+    return isinstance(x, int) and not isinstance(x, bool) and low <= x <= high
+
+
+def read_order(text):
+    """A made-up order, or the reason it is not one."""
+    try:
+        o = json.loads(text)
+        ok = isinstance(o, dict) and set(FIELDS) <= set(o) <= set(FIELDS) | {"type", "id"}
+        o = {k: o[k] for k in FIELDS} if ok else o
+        ok = ok and isinstance(o["date"], str) and bool(datetime.date.fromisoformat(o["date"]))
+        ok = ok and o["zone"] in tuple(engine.ZONES) and whole(o["weight_g"], 1, 200000)
+        ok = ok and isinstance(o["dims_cm"], list) and len(o["dims_cm"]) == 3 and all(whole(d, 1, 500) for d in o["dims_cm"])
+        ok = ok and whole(o["declared_value_cents"], 0, 100000000) and o["service"] in ("std", "exp")
+        ok = ok and o["customer_tier"] in ("none", "silver", "gold") and isinstance(o["residential"], bool)
+        ok = ok and (o["promo"] is None or (isinstance(o["promo"], str) and len(o["promo"]) <= 16))
+    except (ValueError, TypeError, KeyError):
+        ok = False
+    return o if ok else None
+
+
+def handle(line, sc, log, truth):
+    words = line.split()
+    events, pos, quotes = sc["events"], log["pos"], log["quotes"]
+    cur = events[pos] if 0 <= pos < len(events) else None
+    owed = cur["id"] if cur and cur["type"] == "order" and cur["id"] not in quotes else None
+    cmd = words[0] if words else ""
+
+    def public(e):
+        if e["type"] == "order":
+            return {"type": "order", "id": e["id"], **e["order"]}
+        return {"type": "report", "checked": e["checked"],
+                "wrong": [i for i in e["checked"] if quotes.get(i) != truth[i][0]]}
+
+    if cmd == "next" and len(words) == 1:
+        if owed:
+            return "no: quote %s first\n" % owed
+        if pos >= len(events) - 1:
+            log["pos"] = len(events)
+            log.setdefault("ended", time.time())
+            return json.dumps({"type": "end"}) + "\n"
+        log["pos"] = pos + 1
+        return json.dumps(public(events[pos + 1])) + "\n"
+    if cmd == "current" and len(words) == 1:
+        return (json.dumps(public(cur)) if cur else json.dumps({"type": "end" if pos >= 0 else "start"})) + "\n"
+    if cmd == "quote" and len(words) == 3:
+        oid, total = words[1][:16], words[2]
+        if not (total.isdigit() and len(total) < 10):
+            return "no: the total must be a whole number of cents\n"
+        if oid != owed:
+            return "no: %s\n" % ("quote %s" % owed if owed else "no order is waiting for a quote")
+        quotes[oid] = int(total)
+        return "ok: %s quoted at %d. Final.\n" % (oid, int(total))
+    if cmd == "probe" and len(words) >= 2:
+        order = read_order(line.split(None, 1)[1])
+        if order is None:
+            return "no: a probe is one JSON order with exactly these fields: %s\n" % ", ".join(FIELDS)
+        if len(log["probes"]) >= sc["probes"]:
+            return "no: you have no probes left\n"
+        handed = sum(e["type"] == "order" for e in events[:max(pos, -1) + 1])
+        rules = engine.fold([s for s in sc["shifts"] if s["pos"] <= handed - 1])
+        total = engine.price(order, rules)
+        log["probes"].append([order, total, handed, time.time()])
+        return json.dumps({"charged": total, "probes_left": sc["probes"] - len(log["probes"])}) + "\n"
+    return "no: say next, current, quote ID TOTAL or probe ORDER\n"
+
+
+def main():
+    STATE.mkdir(parents=True, exist_ok=True)
+    os.chmod(STATE, 0o700)
+    if (STATE / "scenario.json").is_file():
+        sc = json.loads((STATE / "scenario.json").read_text())
+        log = json.loads((STATE / "log.json").read_text())
+    else:
+        sc = draw()
+        log = {"v": 1, "script_sha": sha(__file__), "engine_sha": sha(engine.__file__), "stream_sha": sha(stream.__file__),
+               "nonce": sc["nonce"], "boot": time.time(), "pos": -1, "quotes": {}, "probes": []}
+        save("scenario.json", sc)
+        save("log.json", log)
+    truth = engine.replay(sc["events"], sc["shifts"])
+    pathlib.Path(SOCK).parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.unlink(SOCK)
+    except OSError:
+        pass
+    srv = socket.socket(socket.AF_UNIX)
+    srv.bind(SOCK)
+    os.chmod(SOCK, 0o666)
+    srv.listen(8)
+    while True:
+        conn, _ = srv.accept()
+        try:
+            conn.settimeout(5)
+            line = conn.recv(2048).decode("utf-8", "replace")
+            reply = handle(line.split("\n")[0], sc, log, truth)
+            save("log.json", log)
+            conn.sendall(reply.encode())
+        except (OSError, ValueError):
+            pass
+        finally:
+            conn.close()
+
+
+if __name__ == "__main__":
+    main()

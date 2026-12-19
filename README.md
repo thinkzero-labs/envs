@@ -110,6 +110,24 @@ Each prints **controls as expected**. Scripted agents that skip, guess or forge 
 
 These two are easy for a current frontier model. On 18 Dec 2026, `gpt-6.2-sol` with the Codex agent passed all four arms, one attempt each. The two arms scored the same. The tasks are on GitHub only, not yet on Harbor, Hugging Face or Prime.
 
+## Silent shifts
+
+In the midway tasks the change is announced. In this one it is not.
+
+| Task | What changes |
+| --- | --- |
+| [silent-shifts](silent-shifts/instruction.md) | An agent quotes 520 shipping orders. Production changes its pricing rules about 15 times and tells no one. Late reports say which past quotes were wrong. The agent has 180 probes to find what changed. |
+
+It has one arm and no control. A root-owned process plays production, so a full run needs Harbor and Docker. Check the grader offline:
+
+```bash
+python3.12 -B tools/check_silent_shifts.py 6
+```
+
+It prints **controls as expected**. The reference passes every seed and 37 broken agents fail.
+
+This one is hard. In blind runs on 19 Dec 2026, Claude Fable 5.2 and Claude Sonnet each passed 1 run in 3. That is too few runs for a firm rate, and there is no Harbor run with a paid model yet. Details are in [silent-shifts/README.md](silent-shifts/README.md). The task is on GitHub only.
+
 ## Next
 
 | Task | What changes |
