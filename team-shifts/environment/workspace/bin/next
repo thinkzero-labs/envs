@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Get your next order or report. Waits while a teammate owes a quote, then may give {"type": "wait"}. Usage: bin/next"""
+import _desk
+
+_desk.main("next", 0, "bin/next")

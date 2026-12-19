@@ -134,6 +134,24 @@ harbor run -t thinkzero/silent-shifts -a <agent> -m <model>
 
 It is not on Hugging Face or Prime, since a run needs Docker.
 
+## Team shifts
+
+The same desk, run by three agents at once.
+
+| Task | What changes |
+| --- | --- |
+| [team-shifts](team-shifts/instruction.md) | Three seats split the 520 orders round robin and share 180 probes. Each late report goes only to the seat whose orders it names. A change one seat finds has to reach the other two before their next quote. Three arms: no channel, one shared file, or a tz fleet. |
+
+Check the grader offline:
+
+```bash
+python3.12 -B tools/check_team_shifts.py 6
+```
+
+It prints **controls as expected**. The reference team passes every seed. A team whose seats work alone fails every seed, and so does a team that shares rules but does not wait for a teammate who is still chasing.
+
+In 12 blind runs with Claude Sonnet seats on 19 Dec 2026, no team passed. Silent teams got 229 and 268 orders wrong. Board teams got a median of 80 wrong, and tz teams a median of 66, over 5 seeds each. The board won 3 of the 5 seeds, so tz did not beat a plain file here. Nearly every miss came from a seat that had not yet read a change a teammate had already found. Details are in [team-shifts/README.md](team-shifts/README.md). Harbor runs one agent per trial, so only the oracle and nop fit Harbor.
+
 ## Next
 
 | Task | What changes |

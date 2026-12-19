@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Whose turn it is, how many orders are quoted, and team probes left. Usage: bin/team"""
+import _desk
+
+_desk.main("team", 0, "bin/team")
