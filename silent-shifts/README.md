@@ -117,6 +117,20 @@ Both runs that drew a weekend uplift failed. None of the other four drew one. Th
 
 So 180 probes is enough when a solver spends them only on flagged orders, checks each fix against every row the report named, and tests the date when a change seems to come and go.
 
+## Harbor
+
+On 19 Dec 2026, `gpt-6.2-sol` with the Codex agent ran 5 trials on the hosted Harbor task. It passed 0 of 5. The job cost $1.72.
+
+| Trial | Result | Probes | Time |
+|---|---|---|---|
+| 1 | Fail, 6 of 460 wrong | 168 | 3 min |
+| 2 | Fail, 27 of 437 wrong | 141 | 3 min |
+| 3 | Fail, 34 of 405 wrong | 163 | 3 min |
+| 4 | Fail, 69 of 438 wrong | 115 | 2 min |
+| 5 | Fail, 123 of 424 wrong | 180 | 1 min |
+
+Every trial quoted all 520 orders, and in every run all 15 changes were shown. Weight thresholds caused most misses: a new heavy fee, a lower rate above a weight, or rounding to 500 g. One trial priced the first order by hand and got it wrong. The closest trial missed 6 orders.
+
 ## Limits
 
 - One arm. No brief to compare with.
@@ -124,4 +138,4 @@ So 180 probes is enough when a solver spends them only on flagged orders, checks
 - At 180 probes each model passed 1 blind run in 3. At 90 none passed in 4.
 - The best costs seen per kind add up to about 90 for a typical run, so 180 leaves room for mistakes.
 - Three runs per solver at 180. That is too few for a firm pass rate.
-- No Harbor run with a paid model yet.
+- One Harbor run with a paid model, 5 trials.
