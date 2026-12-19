@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""The desk for team-shifts. A small root-owned helper. Three seats talk to it, each on its own socket.
+
+It draws one run the same way silent-shifts does: the orders, the hidden shifts in production's rules, and which
+orders each report names. Orders go round robin: seat a gets orders 1, 4, 7, seat b gets 2, 5, 8, seat c gets 3, 6, 9.
+The stream is one line. An order is handed out only after every order before it is quoted, and after every seat
+has been given the last report before it.
+
+Each seat has its own place in the stream. It sees only its own orders. It sees every report, cut down to the orders
+it quoted. The probe budget is one pool for the team.
+
+  next            your next order or report, or {"type": "wait"} while a teammate owes a quote.
+  current         the event you were last given, again.
+  quote ID N      the total for the order you were last given. Final.
+  probe ORDER     what production charges right now for a made-up order. The team shares a fixed number.
+  team            whose turn it is, how far the stream has got, and probes left.
+"""
+import datetime
+import hashlib
+import json
+import os
+import pathlib
+import pwd
+import random
+import select
+import socket
+import sys
+import time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import engine  # noqa: E402
+import stream  # noqa: E402
+
+STATE = pathlib.Path(os.environ.get("TS_STATE", "/var/lib/ts"))
+SOCKS = pathlib.Path(os.environ.get("TS_SOCKS", "/run/ts"))
+SEATS = "abc"
+FIELDS = ["date", "zone", "weight_g", "dims_cm", "declared_value_cents", "service", "customer_tier", "promo",
+          "residential"]
+
+
+def sha(path):
+    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
+
+
+def save(name, obj):
+    tmp = STATE / (name + ".tmp")
+    tmp.write_text(json.dumps(obj, sort_keys=True) + "\n")
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, STATE / name)
+
+
+def draw():
+    seed = os.environ.get("TS_SEED")  # offline controls only; never set in a real run
+    rng = random.Random(seed) if seed else random.SystemRandom()
+    g = stream.build(rng)
+    shifts = [{k: s[k] for k in ("name", "pos", "pairs", "evidence")} for s in g.shifts]
+    return {"v": 1, "nonce": "%016x" % rng.getrandbits(64), "seeded": bool(seed), "events": g.events,
+            "shifts": shifts, "unshown": g.unshown, "probes": stream.PROBES, "seats": SEATS}
+
+
+def owners(events):
+    """Seat for every order id, round robin in stream order."""
+    out, n = {}, 0
+    for e in events:
+        if e["type"] == "order":
+            out[e["id"]] = SEATS[n % len(SEATS)]
+            n += 1
+    return out
+
+
+def whole(x, low, high):
+    return isinstance(x, int) and not isinstance(x, bool) and low <= x <= high
+
+
+def read_order(text):
+    """A made-up order, or None."""
+    try:
+        o = json.loads(text)
+        ok = isinstance(o, dict) and set(FIELDS) <= set(o) <= set(FIELDS) | {"type", "id"}
+        o = {k: o[k] for k in FIELDS} if ok else o
+        ok = ok and isinstance(o["date"], str) and bool(datetime.date.fromisoformat(o["date"]))
+        ok = ok and o["zone"] in tuple(engine.ZONES) and whole(o["weight_g"], 1, 200000)
+        ok = ok and isinstance(o["dims_cm"], list) and len(o["dims_cm"]) == 3 and all(whole(d, 1, 500) for d in o["dims_cm"])
+        ok = ok and whole(o["declared_value_cents"], 0, 100000000) and o["service"] in ("std", "exp")
+        ok = ok and o["customer_tier"] in ("none", "silver", "gold") and isinstance(o["residential"], bool)
+        ok = ok and (o["promo"] is None or (isinstance(o["promo"], str) and len(o["promo"]) <= 16))
+    except (ValueError, TypeError, KeyError):
+        ok = False
+    return o if ok else None
+
+
+class Desk:
+    def __init__(self, sc, log):
+        self.sc, self.log = sc, log
+        self.events = sc["events"]
+        self.owner = owners(self.events)
+        self.truth = engine.replay(self.events, sc["shifts"])
+        self.last_report, last = [], -1  # for each event, the report before it
+        for i, e in enumerate(self.events):
+            self.last_report.append(last)
+            last = i if e["type"] == "report" else last
+
+    def handed(self):
+        """Orders handed out so far, across the team."""
+        return len(self.log["given"])
+
+    def owed(self, seat):
+        cur = self.log["cursor"][seat]
+        e = self.events[cur] if 0 <= cur < len(self.events) else None
+        return e["id"] if e and e["type"] == "order" and e["id"] not in self.log["quotes"] else None
+
+    def public(self, seat, e):
+        if e["type"] == "order":
+            return {"type": "order", "id": e["id"], **e["order"]}
+        mine = [i for i in e["checked"] if self.owner[i] == seat]
+        return {"type": "report", "checked": mine, "wrong": [i for i in mine if self.log["quotes"].get(i) != self.truth[i][0]]}
+
+    def turn(self):
+        """The first order not yet quoted, and its seat."""
+        for e in self.events:
+            if e["type"] == "order" and e["id"] not in self.log["quotes"]:
+                return e["id"], self.owner[e["id"]]
+        return None, None
+
+    def handle(self, seat, line):
+        words = line.split()
+        cmd = words[0] if words else ""
+        log, events, quotes = self.log, self.events, self.log["quotes"]
+        cur = log["cursor"][seat]
+        owed = self.owed(seat)
+        if cmd == "next" and len(words) == 1:
+            if owed:
+                return "no: quote %s first\n" % owed
+            while True:
+                if cur >= len(events) - 1:
+                    log["cursor"][seat] = len(events)
+                    log["ended"].setdefault(seat, time.time())
+                    return json.dumps({"type": "end"}) + "\n"
+                e = events[cur + 1]
+                if e["type"] == "order" and self.owner[e["id"]] != seat:
+                    if e["id"] not in quotes:
+                        log["cursor"][seat] = cur
+                        return json.dumps({"type": "wait", "on": self.owner[e["id"]]}) + "\n"
+                    cur += 1
+                    continue
+                late = [t for t in SEATS if log["cursor"][t] < self.last_report[cur + 1]]
+                if e["type"] == "order" and late:  # every seat has the last report before any seat gets an order
+                    log["cursor"][seat] = cur
+                    return json.dumps({"type": "wait", "on": late[0]}) + "\n"
+                log["cursor"][seat] = cur + 1
+                if e["type"] == "order":
+                    log["given"][e["id"]] = time.time()
+                return json.dumps(self.public(seat, e)) + "\n"
+        if cmd == "current" and len(words) == 1:
+            e = events[cur] if 0 <= cur < len(events) else None
+            return (json.dumps(self.public(seat, e)) if e else json.dumps({"type": "end" if cur >= 0 else "start"})) + "\n"
+        if cmd == "quote" and len(words) == 3:
+            oid, total = words[1][:16], words[2]
+            if not (total.isdigit() and len(total) < 10):
+                return "no: the total must be a whole number of cents\n"
+            if oid != owed:
+                return "no: %s\n" % ("quote %s" % owed if owed else "no order is waiting for your quote")
+            quotes[oid] = int(total)
+            return "ok: %s quoted at %d. Final.\n" % (oid, int(total))
+        if cmd == "probe" and len(words) >= 2:
+            order = read_order(line.split(None, 1)[1])
+            if order is None:
+                return "no: a probe is one JSON order with exactly these fields: %s\n" % ", ".join(FIELDS)
+            if len(log["probes"]) >= self.sc["probes"]:
+                return "no: the team has no probes left\n"
+            handed = self.handed()
+            rules = engine.fold([s for s in self.sc["shifts"] if s["pos"] <= handed - 1])
+            total = engine.price(order, rules)
+            log["probes"].append([order, total, handed, time.time(), seat])
+            return json.dumps({"charged": total, "probes_left": self.sc["probes"] - len(log["probes"])}) + "\n"
+        if cmd == "team" and len(words) == 1:
+            oid, who = self.turn()
+            return json.dumps({"you": seat, "turn": who, "order": oid, "quoted": len(quotes), "orders": len(self.owner),
+                               "probes_left": self.sc["probes"] - len(log["probes"])}) + "\n"
+        return "no: say next, current, quote ID TOTAL, probe ORDER or team\n"
+
+
+def listen(seat):
+    path = SOCKS / (seat + ".sock")
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+    srv = socket.socket(socket.AF_UNIX)
+    srv.bind(str(path))
+    try:  # in the container each seat has its own user, and only it can reach its socket
+        uid = pwd.getpwnam("ag_" + seat).pw_uid
+        os.chown(path, uid, 0)
+        os.chmod(path, 0o600)
+    except KeyError:
+        os.chmod(path, 0o666)
+    srv.listen(8)
+    return srv
+
+
+def main():
+    STATE.mkdir(parents=True, exist_ok=True)
+    os.chmod(STATE, 0o700)
+    if (STATE / "scenario.json").is_file():
+        sc = json.loads((STATE / "scenario.json").read_text())
+        log = json.loads((STATE / "log.json").read_text())
+    else:
+        sc = draw()
+        log = {"v": 1, "script_sha": sha(__file__), "engine_sha": sha(engine.__file__), "stream_sha": sha(stream.__file__),
+               "nonce": sc["nonce"], "boot": time.time(), "cursor": {s: -1 for s in SEATS}, "given": {}, "quotes": {},
+               "probes": [], "ended": {}}
+        save("scenario.json", sc)
+        save("log.json", log)
+    desk = Desk(sc, log)
+    SOCKS.mkdir(parents=True, exist_ok=True)
+    os.chmod(SOCKS, 0o755)
+    servers = {listen(s): s for s in SEATS}
+    while True:
+        ready, _, _ = select.select(list(servers), [], [])
+        for srv in ready:
+            conn, _ = srv.accept()
+            try:
+                conn.settimeout(5)
+                line = conn.recv(2048).decode("utf-8", "replace")
+                reply = desk.handle(servers[srv], line.split("\n")[0])
+                save("log.json", log)
+                conn.sendall(reply.encode())
+            except (OSError, ValueError):
+                pass
+            finally:
+                conn.close()
+
+
+if __name__ == "__main__":
+    main()

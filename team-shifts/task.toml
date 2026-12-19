@@ -1,0 +1,26 @@
+schema_version = "1.4"
+
+[task]
+name = "thinkzero/team-shifts"
+description = "Three seats quote 520 orders round robin while production changes its pricing rules about 15 times with no notice. Each late report goes only to the seat whose orders it names. The team shares one probe budget."
+
+[metadata]
+author_name = "ThinkZero Labs"
+license = "Apache-2.0"
+suite_kind = "open_starter_practice"
+difficulty = "hard"
+category = "coordination_steering"
+tags = ["thinkzero", "team", "silent-change", "live", "long", "multi-agent"]
+
+[verifier]
+timeout_sec = 180.0
+
+[agent]
+timeout_sec = 7200.0
+user = "ag_a"
+
+[environment]
+build_timeout_sec = 180.0
+cpus = 1
+memory_mb = 1024
+storage_mb = 2048

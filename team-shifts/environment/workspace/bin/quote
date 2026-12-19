@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Quote the order you were last given, in whole cents. Final. Usage: bin/quote ORDER_ID TOTAL"""
+import _desk
+
+_desk.main("quote", 2, "bin/quote ORDER_ID TOTAL")
