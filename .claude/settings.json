@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(gh pr merge *)",
+      "Bash(harbor run *)",
+      "Bash(harbor publish *)",
+      "Bash(harbor task visibility *)",
+      "Bash(prime env push *)",
+      "Edit(/.github/workflows/**)"
+    ]
+  }
+}
