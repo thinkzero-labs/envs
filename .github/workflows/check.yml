@@ -7,7 +7,8 @@ permissions:
   contents: read
 jobs:
   controls:
-    runs-on: ubuntu-latest
+    # The midway checks use sandbox-exec as a stand-in for the container's second user. Only macOS has it.
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0

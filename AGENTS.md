@@ -16,6 +16,8 @@ python3.12 -B tools/check_silent_shifts.py 6  # controls as expected
 python3.12 -B tools/check_team_shifts.py 6    # controls as expected
 ```
 
+Run them on macOS. The two midway checks use `sandbox-exec` to stand in for the container's second user, and without it they expect results the graders no longer give.
+
 The checks run the bundled reference solutions on your machine, so run them only in a checkout you trust. Together they take about 15 minutes, most of it in the two shifts checks. CI runs the same five on every pull request.
 
 A full run needs Harbor and Docker: `harbor run -p ./amnesia-handover -a oracle` should score 1 and `-a nop` should score 0.
