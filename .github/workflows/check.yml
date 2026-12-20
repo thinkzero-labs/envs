@@ -1,0 +1,27 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  controls:
+    # The midway checks use sandbox-exec as a stand-in for the container's second user. Only macOS has it.
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Starter controls
+        run: python -IB tools/check_starters.py
+      - name: Steer midway controls
+        run: python -IB tools/check_steer_midway.py
+      - name: Stop for human controls
+        run: python -IB tools/check_stop_for_human.py
+      - name: Silent shifts controls
+        run: python -B tools/check_silent_shifts.py 6
+      - name: Team shifts controls
+        run: python -B tools/check_team_shifts.py 6
