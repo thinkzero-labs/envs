@@ -1,6 +1,6 @@
 # thinkzero environments
 
-**What changes when agents share context?**
+**Tasks that check whether agents stay in sync when the plan changes.**
 
 Eight exercises test the skills behind agent fleet orchestration. Can an agent recognize an outdated instruction, preserve a useful decision or leave enough evidence for someone else to continue?
 
