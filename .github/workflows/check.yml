@@ -1,15 +1,59 @@
+# Tiers (Sam, 21 Dec): a pull request runs only the checks whose files it
+# touches. sandbox (macOS) covers the starters, steer midway and stop for human;
+# shifts (Linux) covers silent shifts and team shifts. Push to main or a manual
+# run checks everything. A newer push to the same PR or to main cancels the older run.
 name: check
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
-  controls:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sandbox: ${{ steps.pick.outputs.sandbox }}
+      shifts: ${{ steps.pick.outputs.shifts }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "sandbox=true" >> "$GITHUB_OUTPUT"; echo "shifts=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          files=$(git diff --name-only "$BASE...$HEAD")
+          printf '%s\n' "$files"
+          # The workflow itself changed: run everything.
+          if printf '%s\n' "$files" | grep -qx '.github/workflows/check.yml'; then
+            echo "sandbox=true" >> "$GITHUB_OUTPUT"; echo "shifts=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # team-shifts also pins silent-shifts/environment/ss, so both folders feed both checks.
+          shift_re='^(silent-shifts/|team-shifts/|tools/check_silent_shifts\.py$|tools/check_team_shifts\.py$)'
+          # Anything that is not a shifts file or a top-level doc may affect a starter or midway task.
+          skip_re="$shift_re|^[^/]*\.md$|^handoff\.svg$|^LICENSE$|^\.gitignore$"
+          if printf '%s\n' "$files" | grep -qE "$shift_re"; then shifts=true; else shifts=false; fi
+          if printf '%s\n' "$files" | grep -vE "$skip_re" | grep -q .; then sandbox=true; else sandbox=false; fi
+          echo "sandbox=$sandbox shifts=$shifts"
+          echo "sandbox=$sandbox" >> "$GITHUB_OUTPUT"; echo "shifts=$shifts" >> "$GITHUB_OUTPUT"
+
+  sandbox:
+    needs: changes
+    if: needs.changes.outputs.sandbox == 'true'
     # The midway checks use sandbox-exec as a stand-in for the container's second user. Only macOS has it.
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
@@ -21,6 +65,17 @@ jobs:
         run: python -IB tools/check_steer_midway.py
       - name: Stop for human controls
         run: python -IB tools/check_stop_for_human.py
+
+  shifts:
+    needs: changes
+    if: needs.changes.outputs.shifts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
       - name: Silent shifts controls
         run: python -B tools/check_silent_shifts.py 6
       - name: Team shifts controls
