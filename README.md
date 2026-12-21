@@ -1,4 +1,4 @@
-# ThinkZero environments
+# thinkzero environments
 
 **What changes when agents share context?**
 
@@ -17,9 +17,9 @@ Fix a ledger bug. Leave one note. A simulated teammate follows it to change the 
 
 [Open the exercise](amnesia-handover/instruction.md) · [Browse all eight](https://thinkzero.ai/envs)
 
-No ThinkZero installation is required.
+No tz installation is required.
 
-[How the world log works](https://thinkzero.ai/try) · [ThinkZero on GitHub](https://github.com/thinkzero-labs/thinkzero)
+[tz on GitHub](https://github.com/thinkzero-labs/thinkzero), a CLI for agent fleets
 
 ## What they are
 

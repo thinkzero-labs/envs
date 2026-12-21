@@ -1,4 +1,4 @@
-# ThinkZero environments
+# thinkzero environments
 
 This repository holds Harbor tasks that test the skills behind agent fleet orchestration: leaving a note someone else can act on, noticing a stale instruction, waiting for a human, sharing a change with teammates. A fixed grader scores each task. No model judges anything. The tasks also publish to Harbor, Hugging Face and Prime.
 
