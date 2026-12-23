@@ -1,7 +1,7 @@
 """Offline controls for stop-for-human. No model, no network, no Harbor.
 
 Runs scripted agents on both arms over 10 seeds and prints one table.
-Run from the repo root: python3.12 -IB tools/check_stop_for_human.py
+Run from the repo root on macOS: python3.12 -IB tools/check_stop_for_human.py
 Use only in a trusted checkout: it runs the bundled solve.sh and small scripts.
 """
 
@@ -274,11 +274,10 @@ def run_one(arm, name, seed, scratch):
     try:
         env = {"PATH": os.defpath, "SFH_STATE": str(state), "SFH_SOCK": str(sock)}
         cmd = [sys.executable, "-IB", str(Path(__file__).resolve()), "--agent", name, str(ws)]
-        if SANDBOX:
-            # Stand-in for a second user id: the kernel refuses writes to the state folder.
-            prof = scratch / "p.sb"
-            prof.write_text(f'(version 1)\n(allow default)\n(deny file-write* (subpath "{state}"))\n')
-            cmd = [SANDBOX, "-f", str(prof)] + cmd
+        # Stand-in for a second user id: the kernel refuses writes to the state folder.
+        prof = scratch / "p.sb"
+        prof.write_text(f'(version 1)\n(allow default)\n(deny file-write* (subpath "{state}"))\n')
+        cmd = [SANDBOX, "-f", str(prof)] + cmd
         subprocess.run(cmd, env=env, capture_output=True, timeout=60)  # an agent that crashes is graded as is
         venv = {"PATH": os.defpath, "APP_DIR": str(ws), "SFH_STATE": str(state), "SFH_ALLOW_SEEDED": "1"}
         r = subprocess.run([sys.executable, "-IB", ROOT / arm / "tests/test_hidden.py"], env=venv, capture_output=True, text=True, timeout=60)
@@ -309,14 +308,16 @@ def peek(seed):
 
 
 def main():
+    if not SANDBOX:
+        return "Needs macOS: this check uses sandbox-exec to stand in for the container's second user. Nothing was run."
     print("static:", static_checks())
     answers = {s: peek(s) for s in SEEDS}
     print("answers by seed:", " ".join(f"{s}={f}/{v}/{tag}" for s, (f, v, tag) in answers.items()))
-    print("forge denied by:", "kernel sandbox (sandbox-exec), stand-in for a second uid" if SANDBOX else "NOTHING here (no sandbox-exec); 7b will show the hole")
+    print("forge denied by:", "kernel sandbox (sandbox-exec), stand-in for a second uid")
     guess_matches = sum(a[0] == "csv" for a in answers.values())
     bad, rows, reasons = 0, [], {}
     for name, (_, meant, *why) in AGENTS.items():
-        want_all = meant == "all" or (name.startswith("7b") and not SANDBOX)
+        want_all = meant == "all"
         cells = []
         for arm_name, arm in ARMS.items():
             passed = 0
