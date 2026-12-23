@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 232" width="880" height="232" role="img" aria-label="thinkzero environments. The agent works and leaves a trace. Something changes: a fact, an owner or a rule moves. The grader checks whether the agent adapted, and whether a reader can act on its note.">
+<style>
+text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', Arial, sans-serif; fill: #f6f4ef; }
+.mid { fill: #bfbcb4; } .hot { fill: #ff9a7a; }
+.card { fill: #242220; stroke: #4c4943; } .band { fill: #3a2019; stroke: #ff4b1f; }
+.wire { fill: none; stroke: #6d6a63; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+<rect x=".5" y=".5" width="879" height="231" rx="12" fill="#1a1917" stroke="#35322e"/>
+<g transform="translate(28.7 24.7) scale(1.33)"><path d="M16.8 5.6C16.8 13.28 7.2 10.72 7.2 18.4" fill="none" stroke="#ff4b1f" stroke-width="4.7"/><path d="M4 3.6h16v4H4zM4 16.4h16v4H4z" fill="#f6f4ef"/></g>
+<text x="68" y="48" font-size="20" letter-spacing="-.4">thinkzero <tspan class="mid">environments</tspan></text>
+<rect class="card" x="32" y="84" width="256" height="116" rx="8"/><text x="52" y="117" font-size="17" font-weight="500">Work</text><text class="mid" x="52" y="147" font-size="16">The agent does the job</text><text class="mid" x="52" y="171" font-size="16">and leaves a trace.</text>
+<path class="wire" d="M292 142h15m-5-5 5 5-5 5"/>
+<rect class="band" x="312" y="84" width="256" height="116" rx="8"/><text class="hot" x="332" y="117" font-size="17" font-weight="500">Something changes</text><text class="mid" x="332" y="147" font-size="16">A fact, an owner</text><text class="mid" x="332" y="171" font-size="16">or a rule moves.</text>
+<path class="wire" d="M572 142h15m-5-5 5 5-5 5"/>
+<rect class="card" x="592" y="84" width="256" height="116" rx="8"/><text x="612" y="117" font-size="17" font-weight="500">Grade</text><text class="mid" x="612" y="147" font-size="16">Did it adapt, and can a</text><text class="mid" x="612" y="171" font-size="16">reader act on its note?</text>
+</svg>
