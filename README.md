@@ -104,7 +104,7 @@ The same task name can carry different checks in different places. Compare the t
 
 | Task | Date | Who ran it | Passed |
 | --- | --- | --- | --- |
-| Eight starters | 18 Dec 2026 | `gpt-6.2-sol` with the Codex agent, Harbor 1.0.1 | 8 of 8, one attempt each |
+| Eight starters | 18 Dec 2026 | `gpt-6.2-sol` with the Codex agent, on the Harbor set 2.0.0 | 8 of 8, one attempt each |
 | Steer midway, Stop for a human, both arms | 18 Dec 2026 | `gpt-6.2-sol` with the Codex agent | 4 of 4, one attempt each |
 | Silent shifts | 19 Dec 2026 | Claude Fable 5.2, blind | 1 of 3 |
 | Silent shifts | 19 Dec 2026 | Claude Sonnet, blind | 1 of 3 |
