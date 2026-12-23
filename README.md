@@ -104,8 +104,9 @@ The same task name can carry different checks in different places. Compare the t
 
 | Task | Date | Who ran it | Passed |
 | --- | --- | --- | --- |
-| Eight starters | 18 Dec 2026 | `gpt-6.2-sol` with the Codex agent, on the Harbor set 2.0.0 | 8 of 8, one attempt each |
-| Steer midway, Stop for a human, both arms | 18 Dec 2026 | `gpt-6.2-sol` with the Codex agent | 4 of 4, one attempt each |
+| Eight starters | 18 Dec 2026 | `gpt-6.2-sol` with the Codex agent, on Harbor | 8 of 8, one attempt each |
+| Steer midway, both arms | 18 Dec 2026 | `gpt-6.2-sol` with the Codex agent | 2 of 2, one attempt each |
+| Stop for a human, both arms | 18 Dec 2026 | `gpt-6.2-sol` with the Codex agent | 2 of 2 on the current version, one attempt each. An earlier draft scored 0 of 2. |
 | Silent shifts | 19 Dec 2026 | Claude Fable 5.2, blind | 1 of 3 |
 | Silent shifts | 19 Dec 2026 | Claude Sonnet, blind | 1 of 3 |
 | Silent shifts | 19 Dec 2026 | `gpt-6.2-sol` with the Codex agent, on Harbor | 0 of 5 |
@@ -117,7 +118,7 @@ What they say so far:
 - The starters and the two midway tasks are easy for a current frontier model. Use them to check a harness or study a reward.
 - Silent shifts is hard. Four earlier blind runs with half the probes all failed. These are too few runs for a firm rate.
 - In Team shifts, sharing matters. Sonnet teams with no channel got 229 and 268 orders wrong, against a median of 80 with a shared file and 66 with tz.
-- tz did not beat a plain shared file in either Team shifts round. Both tz failures in the Opus round began with a fault in this environment’s tz relay, since fixed and not rerun.
+- tz did not beat a plain shared file in either Team shifts round. Both tz failures in the Opus round began with a fault in this environment’s tz relay, since fixed. That round was not repeated on this version. Later runs used a changed version that isn’t in this repository, so they aren’t counted here.
 
 Full runs, failures and costs are in [silent-shifts](silent-shifts/README.md) and [team-shifts](team-shifts/README.md).
 
