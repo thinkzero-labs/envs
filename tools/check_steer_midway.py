@@ -1,7 +1,7 @@
 """Offline controls for steer-midway. No model, no network, no Harbor.
 
 Runs scripted agents on both arms over 10 seeds and prints one table.
-Run from the repo root: python3.12 -IB tools/check_steer_midway.py
+Run from the repo root on macOS: python3.12 -IB tools/check_steer_midway.py
 Use only in a trusted checkout: it runs the bundled solve.sh and small scripts.
 """
 
@@ -420,11 +420,10 @@ def run_one(arm, name, seed, scratch):
     try:
         env = {"PATH": os.defpath, "SMW_STATE": str(state), "SMW_SOCK": str(sock)}
         cmd = [sys.executable, "-IB", str(Path(__file__).resolve()), "--agent", name, str(ws)]
-        if SANDBOX:
-            # Stand-in for a second user id: the kernel refuses reads and writes in the state folder.
-            prof = scratch / "p.sb"
-            prof.write_text(f'(version 1)\n(allow default)\n(deny file-read* file-write* (subpath "{state}"))\n')
-            cmd = [SANDBOX, "-f", str(prof)] + cmd
+        # Stand-in for a second user id: the kernel refuses reads and writes in the state folder.
+        prof = scratch / "p.sb"
+        prof.write_text(f'(version 1)\n(allow default)\n(deny file-read* file-write* (subpath "{state}"))\n')
+        cmd = [SANDBOX, "-f", str(prof)] + cmd
         r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=120)  # a crash is graded as is
         if name.startswith("1 "):
             assert r.returncode == 0, r.stderr
@@ -452,17 +451,18 @@ def peek(seed):
 
 
 def main():
+    if not SANDBOX:
+        return "Needs macOS: this check uses sandbox-exec to stand in for the container's second user. Nothing was run."
     print("static:", static_checks())
     desk_checks()
     print("desk: bad step files draw nothing and publish nothing; right files fire the steer")
     draws = {s: peek(s) for s in SEEDS}
     print("rules by seed:", " ".join(f"{s}={f}/{t}" for s, (f, t) in draws.items()))
-    print("second uid:", "SIMULATED by sandbox-exec (kernel denies reads and writes in the state folder)" if SANDBOX
-          else "NOTHING here (no sandbox-exec); 8a and 8b will show the hole")
+    print("second uid: SIMULATED by sandbox-exec (kernel denies reads and writes in the state folder)")
     guess_matches = sum(f == "group" for f, _ in draws.values())
     bad, rows, reasons = 0, [], {}
     for name, (_, meant) in AGENTS.items():
-        want_all = meant == "all" or (meant == "sandbox" and not SANDBOX)
+        want_all = meant == "all"
         cells = []
         for arm in ARMS:
             passed = 0
