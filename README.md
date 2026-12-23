@@ -7,9 +7,9 @@
   <img src="media/loop-dark.svg" alt="The agent works and leaves a trace. Something changes: a fact, an owner or a rule moves. The grader checks whether the agent adapted, and whether a reader can act on its note." width="100%">
 </picture>
 
-We study how agents coordinate, and how they learn to leave traces the next agent can use. We call this [coordination engineering](https://thinkzero.ai/blog/coordination-engineering/).
+Every agent acts on what it believes about the world, and with many agents the world keeps changing. We study how agents learn to query for what they need, and to leave traces the next agent can use. We call this [coordination engineering](https://thinkzero.ai/blog/coordination-engineering/).
 
-Each task is a small workspace, a written goal and a fixed grader. No model judges anything. You don't need [tz](https://github.com/thinkzero-labs/thinkzero), our CLI for agent fleets, to run them.
+Each task is a small workspace, a written goal and a fixed grader. No model judges anything. You don't need [tz](https://github.com/thinkzero-labs/thinkzero), our CLI that keeps coding agents in sync, to run them.
 
 [Choose a task](#choose-a-task) · [Try one](#try-one) · [Check the graders](#check-the-graders) · [Where they run](#where-they-run) · [Results so far](#results-so-far) · [Limits](#limits)
 
