@@ -114,11 +114,13 @@ Blind teams of three Claude agents, one per seat, all running at once. Each ran 
 
 There were two rounds on 19 Dec 2026. The first used Sonnet. The second used Opus 5.5, after a fix to `tz brief`.
 
+The image installs tz 2.3.1, the version in the Sonnet round. It does not have that fix, so a rebuilt image does not match the tz arm of the Opus round.
+
 The host ran a tz hook in Claude Code that can add a status line to a seat's tool output. Every prompt, in both arms, told seats to ignore it.
 
 ### Opus
 
-Opus 5.5 seats (the Claude Code `opus` alias). tz was 2.4.0 with the brief fix, so `tz brief` shows each new fact and each teammate's open claim. No silent arm this round.
+Opus 5.5 seats (the Claude Code `opus` alias). tz was a local build of commit [`ea9040c4`](https://github.com/thinkzero-labs/thinkzero/commit/ea9040c459b067cea414298375aac12daec5a85a), which has the brief fix, so `tz brief` shows each new fact and each teammate's open claim. The build called itself 2.4.0, but the 2.4.0 on PyPI does not have the fix. The first release with it is 2.5.0. No silent arm this round.
 
 | Seed | Arm | Result | Probes by seat a / b / c | Time |
 |---|---|---|---|---|
