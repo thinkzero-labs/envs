@@ -31,6 +31,7 @@ A full run needs Harbor and Docker: `harbor run -p ./amnesia-handover -a oracle`
 - Claims in a README cite the date, model, harness and number of runs, and include failed attempts. One run is not a rate.
 - To test a task blind, solve it in a separate session that never opens `solution/` or `tests/`. An agent that has read the answer proves nothing about the task.
 - Run outputs (`jobs/`, logs) stay out of git. `.gitignore` already covers them.
+- Start any command you expect to take over a minute in the background, and keep working on what does not need its result. Run short commands in the foreground.
 
 ## Using tz while you work here
 
